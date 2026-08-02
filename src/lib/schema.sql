@@ -1,0 +1,93 @@
+-- Florian Gitton Studio — schema
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('admin','client')),
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS albums (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  date_label TEXT NOT NULL,
+  category TEXT NOT NULL,
+  visibility TEXT NOT NULL CHECK (visibility IN ('public','private')),
+  client_email TEXT NOT NULL DEFAULT '',
+  cover_photo_id TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS photos (
+  id TEXT PRIMARY KEY,
+  album_id TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+  src TEXT,
+  width INTEGER NOT NULL DEFAULT 4,
+  height INTEGER NOT NULL DEFAULT 5,
+  tone TEXT NOT NULL DEFAULT '#2E3230',
+  caption TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS favorites (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  photo_id TEXT NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, photo_id)
+);
+
+CREATE TABLE IF NOT EXISTS appointments (
+  id TEXT PRIMARY KEY,
+  client_email TEXT NOT NULL,
+  client_name TEXT NOT NULL,
+  service TEXT NOT NULL,
+  date TEXT NOT NULL,
+  slot TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending','confirmed','declined')) DEFAULT 'pending',
+  note TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS message_threads (
+  id TEXT PRIMARY KEY,
+  client_email TEXT NOT NULL UNIQUE,
+  client_name TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id TEXT PRIMARY KEY,
+  thread_id TEXT NOT NULL REFERENCES message_threads(id) ON DELETE CASCADE,
+  from_role TEXT NOT NULL CHECK (from_role IN ('client','admin')),
+  text TEXT NOT NULL,
+  ts INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quotes (
+  id TEXT PRIMARY KEY,
+  client_email TEXT NOT NULL,
+  client_name TEXT NOT NULL,
+  title TEXT NOT NULL,
+  date TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('sent','accepted','declined')) DEFAULT 'sent',
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quote_items (
+  id TEXT PRIMARY KEY,
+  quote_id TEXT NOT NULL REFERENCES quotes(id) ON DELETE CASCADE,
+  description TEXT NOT NULL,
+  qty REAL NOT NULL DEFAULT 1,
+  price REAL NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_photos_album ON photos(album_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_client ON appointments(client_email);
+CREATE INDEX IF NOT EXISTS idx_appointments_date_slot ON appointments(date, slot);
+CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(thread_id);
+CREATE INDEX IF NOT EXISTS idx_quotes_client ON quotes(client_email);
+CREATE INDEX IF NOT EXISTS idx_quote_items_quote ON quote_items(quote_id);

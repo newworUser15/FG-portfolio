@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { useUi } from "./ui/UiProvider";
+import { logoutAction } from "@/lib/actions/auth";
+import type { SessionUser } from "@/lib/auth/session";
+
+const navItemStyle =
+  "cursor-pointer whitespace-nowrap flex items-center px-2 py-3 text-[#ADA79B] hover:text-paper transition-colors";
+
+export default function Header({ user }: { user: SessionUser | null }) {
+  const { menuOpen, toggleMenu, closeMenu, openInfo, openBooking } = useUi();
+  const isAdmin = user?.role === "admin";
+  const isClient = !!user;
+
+  return (
+    <>
+      <header className="sticky top-0 z-50 flex items-center justify-between gap-3 border-b border-border bg-ink/[0.82] px-4 py-[13px] backdrop-blur-md">
+        <Link href="/" className="flex flex-none min-w-0 items-baseline gap-[9px]">
+          <span className="whitespace-nowrap text-[clamp(12px,3.4vw,15px)] font-semibold tracking-[0.24em]">
+            FLORIAN GITTON
+          </span>
+          <span className="fgs-tagline hidden whitespace-nowrap text-[9px] tracking-[0.3em] text-muted">
+            AUTOUR D&apos;UN CLICHÉ
+          </span>
+        </Link>
+
+        <nav className="fgs-desktop-nav hidden max-w-[70%] flex-none items-stretch gap-1 overflow-x-auto text-[11px] tracking-[0.16em] uppercase">
+          <Link href="/" className={navItemStyle}>Travail</Link>
+          <button onClick={() => openInfo("about")} className={navItemStyle}>À propos</button>
+          <button onClick={openBooking} className={navItemStyle}>Réserver</button>
+          {isClient && <Link href="/client" className={navItemStyle}>Client</Link>}
+          {isAdmin && <Link href="/admin" className={navItemStyle}>Admin</Link>}
+          {user ? (
+            <form action={logoutAction}>
+              <button type="submit" className={navItemStyle}>Déconnexion</button>
+            </form>
+          ) : (
+            <Link href="/login" className="flex items-center whitespace-nowrap px-2 py-3 text-rust">
+              Connexion client
+            </Link>
+          )}
+        </nav>
+
+        <button
+          onClick={toggleMenu}
+          aria-label="Menu"
+          className="fgs-burger flex h-11 w-11 flex-none flex-col items-center justify-center gap-[5px] border-none bg-transparent"
+        >
+          <span className="block h-[2px] w-[22px] bg-paper" />
+          <span className="block h-[2px] w-[22px] bg-paper" />
+          <span className="block h-[2px] w-[22px] bg-paper" />
+        </button>
+      </header>
+
+      {menuOpen && (
+        <>
+          <div onClick={closeMenu} className="fixed inset-0 z-49 bg-black/40" style={{ zIndex: 49 }} />
+          <nav
+            className="fixed top-0 right-0 z-50 flex h-dvh w-[min(78vw,320px)] flex-col gap-1 border-l border-border bg-surface-3 px-6 pb-6"
+            style={{ paddingTop: "calc(env(safe-area-inset-top,0px) + 70px)" }}
+          >
+            <Link href="/" onClick={closeMenu} className="border-b border-border py-[14px] text-[15px] tracking-[0.06em]">Travail</Link>
+            <button onClick={() => openInfo("about")} className="border-b border-border py-[14px] text-left text-[15px] tracking-[0.06em]">À propos</button>
+            <button onClick={openBooking} className="border-b border-border py-[14px] text-left text-[15px] tracking-[0.06em]">Réserver</button>
+            {isClient && <Link href="/client" onClick={closeMenu} className="border-b border-border py-[14px] text-[15px] tracking-[0.06em]">Client</Link>}
+            {isAdmin && <Link href="/admin" onClick={closeMenu} className="border-b border-border py-[14px] text-[15px] tracking-[0.06em]">Admin</Link>}
+            {user ? (
+              <form action={logoutAction}>
+                <button type="submit" className="w-full border-b border-border py-[14px] text-left text-[15px] tracking-[0.06em]">Déconnexion</button>
+              </form>
+            ) : (
+              <Link href="/login" onClick={closeMenu} className="border-b border-border py-[14px] text-[15px] tracking-[0.06em] text-rust">Connexion client</Link>
+            )}
+          </nav>
+        </>
+      )}
+    </>
+  );
+}
