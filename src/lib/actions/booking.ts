@@ -10,14 +10,14 @@ import {
 import { SLOTS } from "../constants";
 
 export async function getMonthAvailabilityAction(): Promise<Record<string, number>> {
-  const map = appointmentCountsByDate();
+  const map = await appointmentCountsByDate();
   return Object.fromEntries(map);
 }
 
 export async function getSlotsForDateAction(
   date: string
 ): Promise<{ slot: string; taken: boolean }[]> {
-  return SLOTS.map((slot) => ({ slot, taken: isSlotTaken(date, slot) }));
+  return Promise.all(SLOTS.map(async (slot) => ({ slot, taken: await isSlotTaken(date, slot) })));
 }
 
 export type BookingState = { error?: string; success?: string } | null;
@@ -39,11 +39,11 @@ export async function createBookingAction(
   if (!date || !slot) {
     return { error: "Choisissez d’abord une date et une heure." };
   }
-  if (isSlotTaken(date, slot)) {
+  if (await isSlotTaken(date, slot)) {
     return { error: "Ce créneau vient d’être réservé. Choisissez-en un autre." };
   }
 
-  createAppointment({
+  await createAppointment({
     clientEmail: user.email,
     clientName: user.name,
     service,

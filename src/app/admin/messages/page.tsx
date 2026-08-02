@@ -14,10 +14,10 @@ export default async function AdminMessagesPage({
   if (!user || user.role !== "admin") redirect("/login?next=/admin");
 
   const { thread: threadId } = await searchParams;
-  const activeThread = threadId ? getThread(threadId) : undefined;
+  const activeThread = threadId ? await getThread(threadId) : undefined;
 
   if (activeThread) {
-    const messages = messagesForThread(activeThread.id);
+    const messages = await messagesForThread(activeThread.id);
     return (
       <main className="mx-auto w-full max-w-[920px] px-[clamp(16px,5vw,40px)]">
         <div className="pt-6">
@@ -40,17 +40,19 @@ export default async function AdminMessagesPage({
     );
   }
 
-  const threads = listThreads().map((t) => {
-    const last = lastMessage(t.id);
-    return {
-      id: t.id,
-      clientName: t.client_name,
-      preview: last ? (last.from_role === "admin" ? "Vous : " : "") + last.text : "Aucun message pour le moment",
-      time: last ? fmtTime(last.ts) : "",
-      initials: (t.client_name || "?").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase(),
-      unread: !!last && last.from_role === "client",
-    };
-  });
+  const threads = await Promise.all(
+    (await listThreads()).map(async (t) => {
+      const last = await lastMessage(t.id);
+      return {
+        id: t.id,
+        clientName: t.client_name,
+        preview: last ? (last.from_role === "admin" ? "Vous : " : "") + last.text : "Aucun message pour le moment",
+        time: last ? fmtTime(last.ts) : "",
+        initials: (t.client_name || "?").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase(),
+        unread: !!last && last.from_role === "client",
+      };
+    })
+  );
 
   return (
     <main className="mx-auto w-full max-w-[920px] px-[clamp(16px,5vw,40px)]">

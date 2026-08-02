@@ -14,8 +14,8 @@ export async function sendClientMessageAction(text: string) {
   const user = await requireUser();
   const trimmed = text.trim();
   if (!trimmed) return { threadId: null };
-  const thread = ensureThread(user.email, user.name);
-  addMessage({ threadId: thread.id, from: "client", text: trimmed });
+  const thread = await ensureThread(user.email, user.name);
+  await addMessage({ threadId: thread.id, from: "client", text: trimmed });
   revalidatePath("/client/messages");
   revalidatePath("/admin/messages");
   return { threadId: thread.id };
@@ -25,18 +25,18 @@ export async function sendAdminReplyAction(threadId: string, text: string) {
   await requireUser();
   const trimmed = text.trim();
   if (!trimmed) return;
-  const thread = getThread(threadId);
+  const thread = await getThread(threadId);
   if (!thread) return;
-  addMessage({ threadId, from: "admin", text: trimmed });
+  await addMessage({ threadId, from: "admin", text: trimmed });
   revalidatePath("/client/messages");
   revalidatePath("/admin/messages");
 }
 
 export async function sendAutoReplyAction(threadId: string) {
-  const thread = getThread(threadId);
+  const thread = await getThread(threadId);
   if (!thread) return;
   const reply = AUTO_REPLIES[Math.floor(Math.random() * AUTO_REPLIES.length)];
-  addMessage({ threadId, from: "admin", text: reply });
+  await addMessage({ threadId, from: "admin", text: reply });
   revalidatePath("/client/messages");
   revalidatePath("/admin/messages");
 }

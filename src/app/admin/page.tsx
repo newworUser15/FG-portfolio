@@ -10,8 +10,11 @@ export default async function AdminAlbumsPage() {
   const user = await getSession();
   if (!user || user.role !== "admin") redirect("/login?next=/admin");
 
-  const albums = listAlbumsWithCounts();
-  const pendingCount = listAllAppointments().filter((a) => a.status === "pending").length;
+  const albums = await listAlbumsWithCounts();
+  const pendingCount = (await listAllAppointments()).filter((a) => a.status === "pending").length;
+  const albumsWithCovers = await Promise.all(
+    albums.map(async (a) => ({ album: a, cover: await coverPhoto(a) }))
+  );
 
   return (
     <main className="mx-auto w-full max-w-[1120px] px-[clamp(16px,5vw,40px)]">
@@ -44,8 +47,7 @@ export default async function AdminAlbumsPage() {
       </div>
 
       <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-[clamp(12px,3vw,20px)] pb-[72px]">
-        {albums.map((a) => {
-          const cover = coverPhoto(a);
+        {albumsWithCovers.map(({ album: a, cover }) => {
           const pub = a.visibility === "public";
           return (
             <Link key={a.id} href={`/admin/album/${a.id}`} className="border border-border bg-surface hover:border-paper">

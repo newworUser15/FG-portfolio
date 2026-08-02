@@ -11,8 +11,11 @@ export default async function ClientDashboard() {
 
   const isAdmin = user.role === "admin";
   const albums = isAdmin
-    ? listAlbums().filter((a) => a.visibility === "private")
-    : listPrivateAlbumsFor(user.email);
+    ? (await listAlbums()).filter((a) => a.visibility === "private")
+    : await listPrivateAlbumsFor(user.email);
+  const albumsWithCovers = await Promise.all(
+    albums.map(async (a) => ({ album: a, cover: await coverPhoto(a) }))
+  );
 
   return (
     <main className="mx-auto w-full max-w-[1120px] px-[clamp(16px,5vw,40px)]">
@@ -48,10 +51,9 @@ export default async function ClientDashboard() {
       </div>
 
       <h2 className="m-0 mb-[18px] text-[12px] font-normal tracking-[0.22em] uppercase">Vos galeries</h2>
-      {albums.length > 0 ? (
+      {albumsWithCovers.length > 0 ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-[clamp(12px,3vw,22px)] pb-16">
-          {albums.map((a) => {
-            const cover = coverPhoto(a);
+          {albumsWithCovers.map(({ album: a, cover }) => {
             return (
               <Link key={a.id} href={`/client/gallery/${a.id}`} className="cursor-pointer hover:opacity-[0.92]">
                 <div

@@ -1,4 +1,4 @@
-import { db, uid } from "../db";
+import { query, queryOne, exec, uid } from "../db";
 
 export type ThreadRow = {
   id: string;
@@ -15,26 +15,23 @@ export type MessageRow = {
   ts: number;
 };
 
-export function listThreads(): ThreadRow[] {
-  return db
-    .prepare("SELECT * FROM message_threads ORDER BY created_at DESC")
-    .all() as ThreadRow[];
+export async function listThreads(): Promise<ThreadRow[]> {
+  return query<ThreadRow>("SELECT * FROM message_threads ORDER BY created_at DESC");
 }
 
-export function threadFor(email: string): ThreadRow | undefined {
-  return db
-    .prepare("SELECT * FROM message_threads WHERE lower(client_email) = lower(?)")
-    .get(email) as ThreadRow | undefined;
+export async function threadFor(email: string): Promise<ThreadRow | undefined> {
+  return queryOne<ThreadRow>(
+    "SELECT * FROM message_threads WHERE lower(client_email) = lower($1)",
+    [email]
+  );
 }
 
-export function getThread(id: string): ThreadRow | undefined {
-  return db.prepare("SELECT * FROM message_threads WHERE id = ?").get(id) as
-    | ThreadRow
-    | undefined;
+export async function getThread(id: string): Promise<ThreadRow | undefined> {
+  return queryOne<ThreadRow>("SELECT * FROM message_threads WHERE id = $1", [id]);
 }
 
-export function ensureThread(email: string, name: string): ThreadRow {
-  const existing = threadFor(email);
+export async function ensureThread(email: string, name: string): Promise<ThreadRow> {
+  const existing = await threadFor(email);
   if (existing) return existing;
   const row: ThreadRow = {
     id: uid("t"),
@@ -42,29 +39,29 @@ export function ensureThread(email: string, name: string): ThreadRow {
     client_name: name,
     created_at: Date.now(),
   };
-  db.prepare(
-    "INSERT INTO message_threads (id, client_email, client_name, created_at) VALUES (?, ?, ?, ?)"
-  ).run(row.id, row.client_email, row.client_name, row.created_at);
+  await exec(
+    "INSERT INTO message_threads (id, client_email, client_name, created_at) VALUES ($1, $2, $3, $4)",
+    [row.id, row.client_email, row.client_name, row.created_at]
+  );
   return row;
 }
 
-export function messagesForThread(threadId: string): MessageRow[] {
-  return db
-    .prepare("SELECT * FROM messages WHERE thread_id = ? ORDER BY ts ASC")
-    .all(threadId) as MessageRow[];
+export async function messagesForThread(threadId: string): Promise<MessageRow[]> {
+  return query<MessageRow>("SELECT * FROM messages WHERE thread_id = $1 ORDER BY ts ASC", [threadId]);
 }
 
-export function lastMessage(threadId: string): MessageRow | undefined {
-  return db
-    .prepare("SELECT * FROM messages WHERE thread_id = ? ORDER BY ts DESC LIMIT 1")
-    .get(threadId) as MessageRow | undefined;
+export async function lastMessage(threadId: string): Promise<MessageRow | undefined> {
+  return queryOne<MessageRow>(
+    "SELECT * FROM messages WHERE thread_id = $1 ORDER BY ts DESC LIMIT 1",
+    [threadId]
+  );
 }
 
-export function addMessage(input: {
+export async function addMessage(input: {
   threadId: string;
   from: "client" | "admin";
   text: string;
-}): MessageRow {
+}): Promise<MessageRow> {
   const row: MessageRow = {
     id: uid("m"),
     thread_id: input.threadId,
@@ -72,8 +69,9 @@ export function addMessage(input: {
     text: input.text,
     ts: Date.now(),
   };
-  db.prepare(
-    "INSERT INTO messages (id, thread_id, from_role, text, ts) VALUES (?, ?, ?, ?, ?)"
-  ).run(row.id, row.thread_id, row.from_role, row.text, row.ts);
+  await exec(
+    "INSERT INTO messages (id, thread_id, from_role, text, ts) VALUES ($1, $2, $3, $4, $5)",
+    [row.id, row.thread_id, row.from_role, row.text, row.ts]
+  );
   return row;
 }

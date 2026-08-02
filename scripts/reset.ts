@@ -1,9 +1,16 @@
-import fs from "node:fs";
-import path from "node:path";
+import "dotenv/config";
+import { exec, closePool } from "../src/lib/db";
 
-const dataDir = path.join(process.cwd(), "data");
-for (const f of ["app.db", "app.db-wal", "app.db-shm"]) {
-  const p = path.join(dataDir, f);
-  if (fs.existsSync(p)) fs.unlinkSync(p);
+async function main() {
+  await exec(`
+    DROP TABLE IF EXISTS favorites, quote_items, quotes, messages, message_threads,
+      appointments, photos, albums, users CASCADE;
+  `);
+  console.log("Database reset. Run \`npm run db:migrate\` and \`npm run db:seed\` again.");
+  await closePool();
 }
-console.log("Database reset. Run `npm run db:migrate` and `npm run db:seed` again.");
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

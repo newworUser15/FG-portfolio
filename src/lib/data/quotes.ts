@@ -1,4 +1,4 @@
-import { db, uid } from "../db";
+import { query, queryOne, exec, uid } from "../db";
 
 export type QuoteStatus = "sent" | "accepted" | "declined";
 
@@ -21,43 +21,40 @@ export type QuoteItemRow = {
   sort_order: number;
 };
 
-export function listQuotesFor(email: string): QuoteRow[] {
-  return db
-    .prepare(
-      "SELECT * FROM quotes WHERE lower(client_email) = lower(?) ORDER BY created_at DESC"
-    )
-    .all(email) as QuoteRow[];
+export async function listQuotesFor(email: string): Promise<QuoteRow[]> {
+  return query<QuoteRow>(
+    "SELECT * FROM quotes WHERE lower(client_email) = lower($1) ORDER BY created_at DESC",
+    [email]
+  );
 }
 
-export function listAllQuotes(): QuoteRow[] {
-  return db
-    .prepare("SELECT * FROM quotes ORDER BY created_at DESC")
-    .all() as QuoteRow[];
+export async function listAllQuotes(): Promise<QuoteRow[]> {
+  return query<QuoteRow>("SELECT * FROM quotes ORDER BY created_at DESC");
 }
 
-export function getQuote(id: string): QuoteRow | undefined {
-  return db.prepare("SELECT * FROM quotes WHERE id = ?").get(id) as
-    | QuoteRow
-    | undefined;
+export async function getQuote(id: string): Promise<QuoteRow | undefined> {
+  return queryOne<QuoteRow>("SELECT * FROM quotes WHERE id = $1", [id]);
 }
 
-export function itemsForQuote(quoteId: string): QuoteItemRow[] {
-  return db
-    .prepare("SELECT * FROM quote_items WHERE quote_id = ? ORDER BY sort_order ASC")
-    .all(quoteId) as QuoteItemRow[];
+export async function itemsForQuote(quoteId: string): Promise<QuoteItemRow[]> {
+  const rows = await query<QuoteItemRow>(
+    "SELECT * FROM quote_items WHERE quote_id = $1 ORDER BY sort_order ASC",
+    [quoteId]
+  );
+  return rows.map((r) => ({ ...r, qty: Number(r.qty), price: Number(r.price) }));
 }
 
-export function quoteTotal(quoteId: string): number {
-  const items = itemsForQuote(quoteId);
+export async function quoteTotal(quoteId: string): Promise<number> {
+  const items = await itemsForQuote(quoteId);
   return items.reduce((t, it) => t + it.qty * it.price, 0);
 }
 
-export function createQuote(input: {
+export async function createQuote(input: {
   clientEmail: string;
   clientName: string;
   title: string;
   items: { desc: string; qty: number; price: number }[];
-}): QuoteRow {
+}): Promise<QuoteRow> {
   const row: QuoteRow = {
     id: uid("q"),
     client_email: input.clientEmail,
@@ -67,19 +64,22 @@ export function createQuote(input: {
     status: "sent",
     created_at: Date.now(),
   };
-  db.prepare(
+  await exec(
     `INSERT INTO quotes (id, client_email, client_name, title, date, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run(row.id, row.client_email, row.client_name, row.title, row.date, row.status, row.created_at);
-  input.items.forEach((it, idx) => {
-    db.prepare(
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [row.id, row.client_email, row.client_name, row.title, row.date, row.status, row.created_at]
+  );
+  for (let idx = 0; idx < input.items.length; idx++) {
+    const it = input.items[idx];
+    await exec(
       `INSERT INTO quote_items (id, quote_id, description, qty, price, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    ).run(uid("qi"), row.id, it.desc, it.qty, it.price, idx);
-  });
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [uid("qi"), row.id, it.desc, it.qty, it.price, idx]
+    );
+  }
   return row;
 }
 
-export function setQuoteStatus(id: string, status: QuoteStatus) {
-  db.prepare("UPDATE quotes SET status = ? WHERE id = ?").run(status, id);
+export async function setQuoteStatus(id: string, status: QuoteStatus): Promise<void> {
+  await exec("UPDATE quotes SET status = $1 WHERE id = $2", [status, id]);
 }

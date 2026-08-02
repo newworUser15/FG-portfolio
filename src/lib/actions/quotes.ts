@@ -6,11 +6,11 @@ import { getQuote, setQuoteStatus, createQuote } from "../data/quotes";
 
 export async function respondToQuoteAction(quoteId: string, status: "accepted" | "declined") {
   const user = await requireUser();
-  const quote = getQuote(quoteId);
+  const quote = await getQuote(quoteId);
   if (!quote || quote.client_email.toLowerCase() !== user.email.toLowerCase()) {
     throw new Error("Not found");
   }
-  setQuoteStatus(quoteId, status);
+  await setQuoteStatus(quoteId, status);
   revalidatePath("/client/quotes");
   revalidatePath("/admin/quotes");
 }
@@ -35,7 +35,7 @@ export async function composeQuoteAction(
     .map((desc, i) => ({ desc, qty: Number(qtys[i]) || 0, price: Number(prices[i]) || 0 }))
     .filter((it) => it.desc.trim());
 
-  createQuote({ clientEmail, clientName, title, items });
+  await createQuote({ clientEmail, clientName, title, items });
   revalidatePath("/admin/quotes");
   return { success: true };
 }

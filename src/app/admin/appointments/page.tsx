@@ -10,7 +10,7 @@ export default async function AdminAppointmentsPage() {
   const user = await getSession();
   if (!user || user.role !== "admin") redirect("/login?next=/admin");
 
-  const appointments = listAllAppointments().map((a) => ({
+  const appointments = (await listAllAppointments()).map((a) => ({
     ...a,
     prettyDate: prettyDate(a.date),
     meta: apptStatusMeta(a.status),

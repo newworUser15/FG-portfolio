@@ -1,4 +1,5 @@
-import { ensureSchema, db, uid } from "../src/lib/db";
+import "dotenv/config";
+import { ensureSchema, query, exec, closePool, uid } from "../src/lib/db";
 import { createUser, findUserByEmail } from "../src/lib/data/users";
 import { createAlbum, addPhoto } from "../src/lib/data/albums";
 import { createAppointment } from "../src/lib/data/appointments";
@@ -19,94 +20,87 @@ function dayOffset(n: number): string {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 
+async function count(table: string): Promise<number> {
+  const rows = await query<{ c: number }>(`SELECT COUNT(*)::int as c FROM ${table}`);
+  return rows[0].c;
+}
+
 async function main() {
-  ensureSchema();
+  await ensureSchema();
 
   console.log("Seeding accounts...");
-  let admin = findUserByEmail("admin@studio.com");
+  let admin = await findUserByEmail("admin@studio.com");
   if (!admin) {
-    admin = await createUser({
-      email: "admin@studio.com",
-      password: "admin",
-      name: "Florian Gitton",
-      role: "admin",
-    });
+    admin = await createUser({ email: "admin@studio.com", password: "admin", name: "Florian Gitton", role: "admin" });
   }
-  let client = findUserByEmail("client@demo.com");
+  let client = await findUserByEmail("client@demo.com");
   if (!client) {
-    client = await createUser({
-      email: "client@demo.com",
-      password: "demo",
-      name: "Sofia Marin",
-      role: "client",
-    });
+    client = await createUser({ email: "client@demo.com", password: "demo", name: "Sofia Marin", role: "client" });
   }
 
-  const existingAlbums = db.prepare("SELECT COUNT(*) as c FROM albums").get() as { c: number };
-  if (existingAlbums.c > 0) {
+  if ((await count("albums")) > 0) {
     console.log("Albums already seeded, skipping catalogue seed.");
   } else {
     console.log("Seeding albums & photos...");
     let pid = 0;
-    const mk = (album: ReturnType<typeof createAlbum>, n: number, captions: string[]) => {
+    const mk = async (album: { id: string }, n: number, captions: string[]) => {
       for (let i = 0; i < n; i++) {
         const [w, h] = AR[(pid + i) % AR.length];
         const tone = TONES[(pid * 5) % TONES.length];
-        addPhoto(album.id, { width: w, height: h, tone, caption: captions[i % captions.length] });
+        await addPhoto(album.id, { width: w, height: h, tone, caption: captions[i % captions.length] });
         pid++;
       }
     };
 
-    const a1 = createAlbum({ title: "Lumière du Nord", dateLabel: "Mars 2026", category: "Landscapes", visibility: "public" });
-    mk(a1, 6, ["Fjord, 05h42","Ligne de crête","Marée basse","Champ de neige","Au-dessus de la ligne des arbres","Première lumière"]);
+    const a1 = await createAlbum({ title: "Lumière du Nord", dateLabel: "Mars 2026", category: "Landscapes", visibility: "public" });
+    await mk(a1, 6, ["Fjord, 05h42","Ligne de crête","Marée basse","Champ de neige","Au-dessus de la ligne des arbres","Première lumière"]);
 
-    const a2 = createAlbum({ title: "Vœux", dateLabel: "Févr. 2026", category: "Weddings", visibility: "public" });
-    mk(a2, 5, ["Le premier regard","Enlacés","Confettis","Un moment de calme","Dernière danse"]);
+    const a2 = await createAlbum({ title: "Vœux", dateLabel: "Févr. 2026", category: "Weddings", visibility: "public" });
+    await mk(a2, 5, ["Le premier regard","Enlacés","Confettis","Un moment de calme","Dernière danse"]);
 
-    const a3 = createAlbum({ title: "Visages", dateLabel: "Janv. 2026", category: "Portraits", visibility: "public" });
-    mk(a3, 6, ["Studio I","Lumière de fenêtre","De profil","Mains","Naturel","Contre-jour"]);
+    const a3 = await createAlbum({ title: "Visages", dateLabel: "Janv. 2026", category: "Portraits", visibility: "public" });
+    await mk(a3, 6, ["Studio I","Lumière de fenêtre","De profil","Mains","Naturel","Contre-jour"]);
 
-    const a4 = createAlbum({ title: "Après la tombée du jour", dateLabel: "Déc. 2025", category: "Street", visibility: "public" });
-    mk(a4, 5, ["Passage piéton","Néon","Dernier train","Pluie","Pas de porte"]);
+    const a4 = await createAlbum({ title: "Après la tombée du jour", dateLabel: "Déc. 2025", category: "Street", visibility: "public" });
+    await mk(a4, 5, ["Passage piéton","Néon","Dernier train","Pluie","Pas de porte"]);
 
-    const a5 = createAlbum({ title: "Sofia & Daniel — Sélection", dateLabel: "Mai 2026", category: "Weddings", visibility: "private", clientEmail: "client@demo.com" });
-    mk(a5, 12, ["Préparatifs","Les vœux","Portraits","Famille","Réception","Détails","Heure dorée","Discours","Première danse","Cierges magiques","Sur le vif","La sortie"]);
+    const a5 = await createAlbum({ title: "Sofia & Daniel — Sélection", dateLabel: "Mai 2026", category: "Weddings", visibility: "private", clientEmail: "client@demo.com" });
+    await mk(a5, 12, ["Préparatifs","Les vœux","Portraits","Famille","Réception","Détails","Heure dorée","Discours","Première danse","Cierges magiques","Sur le vif","La sortie"]);
 
-    const a6 = createAlbum({ title: "Fiançailles — Littoral", dateLabel: "Avr. 2026", category: "Portraits", visibility: "private", clientEmail: "client@demo.com" });
-    mk(a6, 8, ["Dunes","Rires","La balade","Gros plan","Embruns","Sur la jetée","Coucher de soleil","Nous"]);
+    const a6 = await createAlbum({ title: "Fiançailles — Littoral", dateLabel: "Avr. 2026", category: "Portraits", visibility: "private", clientEmail: "client@demo.com" });
+    await mk(a6, 8, ["Dunes","Rires","La balade","Gros plan","Embruns","Sur la jetée","Coucher de soleil","Nous"]);
   }
 
-  const existingAppts = db.prepare("SELECT COUNT(*) as c FROM appointments").get() as { c: number };
-  if (existingAppts.c === 0) {
+  if ((await count("appointments")) === 0) {
     console.log("Seeding appointments...");
-    createAppointment({
+    await createAppointment({
       clientEmail: "client@demo.com", clientName: "Sofia Marin", service: "Séance fiançailles",
       date: dayOffset(3), slot: "10:00", note: "Lieu en bord de mer, heure dorée de préférence.",
     });
-    createAppointment({
+    await createAppointment({
       clientEmail: "client@demo.com", clientName: "Sofia Marin", service: "Revue d’album",
       date: dayOffset(9), slot: "14:30", note: "",
     });
   }
 
-  const existingThreads = db.prepare("SELECT COUNT(*) as c FROM message_threads").get() as { c: number };
-  if (existingThreads.c === 0) {
+  if ((await count("message_threads")) === 0) {
     console.log("Seeding messages...");
-    const thread = ensureThread("client@demo.com", "Sofia Marin");
+    const thread = await ensureThread("client@demo.com", "Sofia Marin");
     const now = Date.now();
-    const seedMsg = (from: "client" | "admin", text: string, hoursAgo: number) => {
-      db.prepare("INSERT INTO messages (id, thread_id, from_role, text, ts) VALUES (?, ?, ?, ?, ?)")
-        .run(uid("m"), thread.id, from, text, now - hoursAgo * 60 * 60 * 1000);
+    const seedMsg = async (from: "client" | "admin", text: string, hoursAgo: number) => {
+      await exec(
+        "INSERT INTO messages (id, thread_id, from_role, text, ts) VALUES ($1, $2, $3, $4, $5)",
+        [uid("m"), thread.id, from, text, now - hoursAgo * 60 * 60 * 1000]
+      );
     };
-    seedMsg("client", "Bonjour Florian ! On a adoré les aperçus des fiançailles — quand pourra-t-on voir la série complète ?", 26);
-    seedMsg("admin", "Ravi que ça vous plaise ! La galerie complète sera prête vendredi. Je la partage dès qu’elle est en ligne.", 25);
-    seedMsg("client", "Génial, merci beaucoup 🙏", 24);
+    await seedMsg("client", "Bonjour Florian ! On a adoré les aperçus des fiançailles — quand pourra-t-on voir la série complète ?", 26);
+    await seedMsg("admin", "Ravi que ça vous plaise ! La galerie complète sera prête vendredi. Je la partage dès qu’elle est en ligne.", 25);
+    await seedMsg("client", "Génial, merci beaucoup 🙏", 24);
   }
 
-  const existingQuotes = db.prepare("SELECT COUNT(*) as c FROM quotes").get() as { c: number };
-  if (existingQuotes.c === 0) {
+  if ((await count("quotes")) === 0) {
     console.log("Seeding quotes...");
-    createQuote({
+    await createQuote({
       clientEmail: "client@demo.com", clientName: "Sofia Marin", title: "Mariage — Journée complète",
       items: [
         { desc: "Reportage journée complète (10 h)", qty: 1, price: 2400 },
@@ -114,21 +108,20 @@ async function main() {
         { desc: "Album d’art, 30 pages", qty: 1, price: 480 },
       ],
     });
-    createQuote({
+    await createQuote({
       clientEmail: "client@demo.com", clientName: "Sofia Marin", title: "Séance fiançailles",
       items: [
         { desc: "Séance fiançailles (2 h)", qty: 1, price: 420 },
         { desc: "Images retouchées supplémentaires", qty: 10, price: 18 },
       ],
     });
-    // mark the wedding quote accepted, like the prototype's seed
-    const wedding = db.prepare("SELECT id FROM quotes WHERE title = 'Mariage — Journée complète'").get() as { id: string };
-    if (wedding) db.prepare("UPDATE quotes SET status = 'accepted' WHERE id = ?").run(wedding.id);
+    await exec("UPDATE quotes SET status = 'accepted' WHERE title = 'Mariage — Journée complète'");
   }
 
   console.log("Seed complete.");
   console.log("  Admin  → admin@studio.com / admin");
   console.log("  Client → client@demo.com / demo");
+  await closePool();
 }
 
 main().catch((err) => {

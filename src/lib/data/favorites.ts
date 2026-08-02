@@ -1,26 +1,22 @@
-import { db } from "../db";
+import { query, queryOne, exec } from "../db";
 
-export function favoriteIdsFor(userId: string): Set<string> {
-  const rows = db
-    .prepare("SELECT photo_id FROM favorites WHERE user_id = ?")
-    .all(userId) as { photo_id: string }[];
+export async function favoriteIdsFor(userId: string): Promise<Set<string>> {
+  const rows = await query<{ photo_id: string }>(
+    "SELECT photo_id FROM favorites WHERE user_id = $1",
+    [userId]
+  );
   return new Set(rows.map((r) => r.photo_id));
 }
 
-export function toggleFavorite(userId: string, photoId: string): boolean {
-  const existing = db
-    .prepare("SELECT 1 FROM favorites WHERE user_id = ? AND photo_id = ?")
-    .get(userId, photoId);
+export async function toggleFavorite(userId: string, photoId: string): Promise<boolean> {
+  const existing = await queryOne(
+    "SELECT 1 FROM favorites WHERE user_id = $1 AND photo_id = $2",
+    [userId, photoId]
+  );
   if (existing) {
-    db.prepare("DELETE FROM favorites WHERE user_id = ? AND photo_id = ?").run(
-      userId,
-      photoId
-    );
+    await exec("DELETE FROM favorites WHERE user_id = $1 AND photo_id = $2", [userId, photoId]);
     return false;
   }
-  db.prepare("INSERT INTO favorites (user_id, photo_id) VALUES (?, ?)").run(
-    userId,
-    photoId
-  );
+  await exec("INSERT INTO favorites (user_id, photo_id) VALUES ($1, $2)", [userId, photoId]);
   return true;
 }

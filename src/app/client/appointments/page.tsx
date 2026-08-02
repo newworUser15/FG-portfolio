@@ -10,7 +10,7 @@ export default async function ClientAppointmentsPage() {
   const user = await getSession();
   if (!user) redirect("/login?next=/client/appointments");
 
-  const appointments = listAppointmentsFor(user.email);
+  const appointments = await listAppointmentsFor(user.email);
 
   return (
     <main className="mx-auto w-full max-w-[760px] px-[clamp(16px,5vw,40px)]">

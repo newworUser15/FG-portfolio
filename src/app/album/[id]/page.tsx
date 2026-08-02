@@ -7,10 +7,10 @@ import AlbumViewer from "@/components/portfolio/AlbumViewer";
 
 export default async function AlbumPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const album = getAlbum(id);
+  const album = await getAlbum(id);
   if (!album || album.visibility !== "public") notFound();
 
-  const photos = decoratePhotos(photosForAlbum(album.id));
+  const photos = decoratePhotos(await photosForAlbum(album.id));
 
   return (
     <main className="mx-auto w-full max-w-[1120px] px-[clamp(16px,5vw,40px)]">

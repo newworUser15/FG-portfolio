@@ -1,5 +1,4 @@
--- Florian Gitton Studio — schema
-PRAGMA foreign_keys = ON;
+-- Florian Gitton Studio — schema (Postgres / Amazon RDS-Aurora)
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
@@ -7,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   name TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('admin','client')),
-  created_at INTEGER NOT NULL
+  created_at BIGINT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS albums (
@@ -18,8 +17,8 @@ CREATE TABLE IF NOT EXISTS albums (
   visibility TEXT NOT NULL CHECK (visibility IN ('public','private')),
   client_email TEXT NOT NULL DEFAULT '',
   cover_photo_id TEXT,
-  sort_order INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL
+  sort_order BIGINT NOT NULL DEFAULT 0,
+  created_at BIGINT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS photos (
@@ -48,14 +47,14 @@ CREATE TABLE IF NOT EXISTS appointments (
   slot TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('pending','confirmed','declined')) DEFAULT 'pending',
   note TEXT NOT NULL DEFAULT '',
-  created_at INTEGER NOT NULL
+  created_at BIGINT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS message_threads (
   id TEXT PRIMARY KEY,
   client_email TEXT NOT NULL UNIQUE,
   client_name TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at BIGINT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS messages (
@@ -63,7 +62,7 @@ CREATE TABLE IF NOT EXISTS messages (
   thread_id TEXT NOT NULL REFERENCES message_threads(id) ON DELETE CASCADE,
   from_role TEXT NOT NULL CHECK (from_role IN ('client','admin')),
   text TEXT NOT NULL,
-  ts INTEGER NOT NULL
+  ts BIGINT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS quotes (
@@ -73,7 +72,7 @@ CREATE TABLE IF NOT EXISTS quotes (
   title TEXT NOT NULL,
   date TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('sent','accepted','declined')) DEFAULT 'sent',
-  created_at INTEGER NOT NULL
+  created_at BIGINT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS quote_items (

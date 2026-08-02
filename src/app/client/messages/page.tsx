@@ -8,8 +8,8 @@ export default async function ClientMessagesPage() {
   const user = await getSession();
   if (!user) redirect("/login?next=/client/messages");
 
-  const thread = threadFor(user.email);
-  const messages = thread ? messagesForThread(thread.id) : [];
+  const thread = await threadFor(user.email);
+  const messages = thread ? await messagesForThread(thread.id) : [];
 
   return (
     <main className="mx-auto flex w-full max-w-[680px] flex-col px-[clamp(16px,5vw,40px)]" style={{ height: "calc(100vh - 56px)" }}>

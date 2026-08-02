@@ -23,7 +23,7 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
 
-  const user = findUserByEmail(email);
+  const user = await findUserByEmail(email);
   if (!user || !(await verifyPassword(user, password))) {
     return { error: "E-mail ou mot de passe incorrect." };
   }
@@ -44,7 +44,7 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
   if (password !== confirm) {
     return { error: "Les mots de passe ne correspondent pas." };
   }
-  if (findUserByEmail(email)) {
+  if (await findUserByEmail(email)) {
     return { error: "Un compte avec cet e-mail existe déjà." };
   }
 

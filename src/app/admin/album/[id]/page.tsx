@@ -10,10 +10,10 @@ export default async function AdminAlbumPage({ params }: { params: Promise<{ id:
   if (!user || user.role !== "admin") redirect("/login?next=/admin");
 
   const { id } = await params;
-  const album = getAlbum(id);
+  const album = await getAlbum(id);
   if (!album) notFound();
 
-  const photoRows = photosForAlbum(album.id);
+  const photoRows = await photosForAlbum(album.id);
   const photos = decoratePhotos(photoRows).map((p, idx) => ({
     ...p,
     isCover: album.cover_photo_id ? album.cover_photo_id === p.id : idx === 0,

@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (.env.example is intentionally NOT ignored — it has no secrets)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -42,10 +43,6 @@ next-env.d.ts
 
 # env
 .env*.local
-
-# local sqlite database
-/data/*.db
-/data/*.db-*
 
 # user-uploaded photos
 /public/uploads/*

@@ -1,4 +1,4 @@
-import { db, uid } from "../db";
+import { query, queryOne, exec, uid } from "../db";
 
 export type Visibility = "public" | "private";
 
@@ -25,51 +25,44 @@ export type PhotoRow = {
   sort_order: number;
 };
 
-export function listAlbumsWithCounts(): (AlbumRow & { photo_count: number })[] {
-  return db
-    .prepare(
-      `SELECT a.*, (SELECT COUNT(*) FROM photos p WHERE p.album_id = a.id) as photo_count
-       FROM albums a ORDER BY a.sort_order DESC, a.created_at DESC`
-    )
-    .all() as (AlbumRow & { photo_count: number })[];
+export async function listAlbums(): Promise<AlbumRow[]> {
+  return query<AlbumRow>("SELECT * FROM albums ORDER BY sort_order DESC, created_at DESC");
 }
 
-export function listAlbums(): AlbumRow[] {
-  return db
-    .prepare("SELECT * FROM albums ORDER BY sort_order DESC, created_at DESC")
-    .all() as AlbumRow[];
+export async function listAlbumsWithCounts(): Promise<(AlbumRow & { photo_count: number })[]> {
+  const rows = await query<AlbumRow & { photo_count: string }>(
+    `SELECT a.*, COUNT(p.id) as photo_count
+     FROM albums a
+     LEFT JOIN photos p ON p.album_id = a.id
+     GROUP BY a.id
+     ORDER BY a.sort_order DESC, a.created_at DESC`
+  );
+  return rows.map((r) => ({ ...r, photo_count: Number(r.photo_count) }));
 }
 
-export function listPublicAlbums(): AlbumRow[] {
-  return db
-    .prepare(
-      "SELECT * FROM albums WHERE visibility = 'public' ORDER BY sort_order DESC, created_at DESC"
-    )
-    .all() as AlbumRow[];
+export async function listPublicAlbums(): Promise<AlbumRow[]> {
+  return query<AlbumRow>(
+    "SELECT * FROM albums WHERE visibility = 'public' ORDER BY sort_order DESC, created_at DESC"
+  );
 }
 
-export function listPrivateAlbumsFor(email: string): AlbumRow[] {
-  return db
-    .prepare(
-      "SELECT * FROM albums WHERE visibility = 'private' AND lower(client_email) = lower(?) ORDER BY created_at DESC"
-    )
-    .all(email) as AlbumRow[];
+export async function listPrivateAlbumsFor(email: string): Promise<AlbumRow[]> {
+  return query<AlbumRow>(
+    "SELECT * FROM albums WHERE visibility = 'private' AND lower(client_email) = lower($1) ORDER BY created_at DESC",
+    [email]
+  );
 }
 
-export function getAlbum(id: string): AlbumRow | undefined {
-  return db.prepare("SELECT * FROM albums WHERE id = ?").get(id) as
-    | AlbumRow
-    | undefined;
+export async function getAlbum(id: string): Promise<AlbumRow | undefined> {
+  return queryOne<AlbumRow>("SELECT * FROM albums WHERE id = $1", [id]);
 }
 
-export function photosForAlbum(albumId: string): PhotoRow[] {
-  return db
-    .prepare("SELECT * FROM photos WHERE album_id = ? ORDER BY sort_order ASC")
-    .all(albumId) as PhotoRow[];
+export async function photosForAlbum(albumId: string): Promise<PhotoRow[]> {
+  return query<PhotoRow>("SELECT * FROM photos WHERE album_id = $1 ORDER BY sort_order ASC", [albumId]);
 }
 
-export function coverPhoto(album: AlbumRow): PhotoRow | undefined {
-  const photos = photosForAlbum(album.id);
+export async function coverPhoto(album: AlbumRow): Promise<PhotoRow | undefined> {
+  const photos = await photosForAlbum(album.id);
   if (!photos.length) return undefined;
   if (album.cover_photo_id) {
     return photos.find((p) => p.id === album.cover_photo_id) ?? photos[0];
@@ -77,13 +70,13 @@ export function coverPhoto(album: AlbumRow): PhotoRow | undefined {
   return photos[0];
 }
 
-export function createAlbum(input: {
+export async function createAlbum(input: {
   title: string;
   dateLabel: string;
   category: string;
   visibility: Visibility;
   clientEmail?: string;
-}): AlbumRow {
+}): Promise<AlbumRow> {
   const row: AlbumRow = {
     id: uid("a"),
     title: input.title,
@@ -95,52 +88,41 @@ export function createAlbum(input: {
     sort_order: Date.now(),
     created_at: Date.now(),
   };
-  db.prepare(
+  await exec(
     `INSERT INTO albums (id, title, date_label, category, visibility, client_email, cover_photo_id, sort_order, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    row.id,
-    row.title,
-    row.date_label,
-    row.category,
-    row.visibility,
-    row.client_email,
-    row.cover_photo_id,
-    row.sort_order,
-    row.created_at
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [row.id, row.title, row.date_label, row.category, row.visibility, row.client_email, row.cover_photo_id, row.sort_order, row.created_at]
   );
   return row;
 }
 
-export function updateAlbum(
+export async function updateAlbum(
   id: string,
   patch: Partial<Pick<AlbumRow, "title" | "category" | "visibility" | "client_email">>
-) {
+): Promise<void> {
   const fields = Object.keys(patch);
   if (!fields.length) return;
-  const setClause = fields.map((f) => `${f} = ?`).join(", ");
-  const values = fields.map((f) => (patch as Record<string, unknown>)[f]) as (string | number | null)[];
-  db.prepare(`UPDATE albums SET ${setClause} WHERE id = ?`).run(...values, id);
+  const setClause = fields.map((f, i) => `${f} = $${i + 1}`).join(", ");
+  const values = fields.map((f) => (patch as Record<string, unknown>)[f]);
+  await exec(`UPDATE albums SET ${setClause} WHERE id = $${fields.length + 1}`, [...values, id]);
 }
 
-export function deleteAlbum(id: string) {
-  db.prepare("DELETE FROM albums WHERE id = ?").run(id);
+export async function deleteAlbum(id: string): Promise<void> {
+  await exec("DELETE FROM albums WHERE id = $1", [id]);
 }
 
-export function setCover(albumId: string, photoId: string) {
-  db.prepare("UPDATE albums SET cover_photo_id = ? WHERE id = ?").run(
-    photoId,
-    albumId
-  );
+export async function setCover(albumId: string, photoId: string): Promise<void> {
+  await exec("UPDATE albums SET cover_photo_id = $1 WHERE id = $2", [photoId, albumId]);
 }
 
-export function addPhoto(
+export async function addPhoto(
   albumId: string,
   input: { src?: string | null; width: number; height: number; tone: string; caption: string }
-): PhotoRow {
-  const count = db
-    .prepare("SELECT COUNT(*) as c FROM photos WHERE album_id = ?")
-    .get(albumId) as { c: number };
+): Promise<PhotoRow> {
+  const countRow = await queryOne<{ c: string }>(
+    "SELECT COUNT(*) as c FROM photos WHERE album_id = $1",
+    [albumId]
+  );
   const row: PhotoRow = {
     id: uid("p"),
     album_id: albumId,
@@ -149,17 +131,18 @@ export function addPhoto(
     height: input.height,
     tone: input.tone,
     caption: input.caption,
-    sort_order: count.c,
+    sort_order: Number(countRow?.c ?? 0),
   };
-  db.prepare(
+  await exec(
     `INSERT INTO photos (id, album_id, src, width, height, tone, caption, sort_order)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(row.id, row.album_id, row.src, row.width, row.height, row.tone, row.caption, row.sort_order);
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [row.id, row.album_id, row.src, row.width, row.height, row.tone, row.caption, row.sort_order]
+  );
   return row;
 }
 
-export function deletePhoto(photoId: string) {
-  db.prepare("DELETE FROM photos WHERE id = ?").run(photoId);
+export async function deletePhoto(photoId: string): Promise<void> {
+  await exec("DELETE FROM photos WHERE id = $1", [photoId]);
 }
 
 export function randomTone(): string {

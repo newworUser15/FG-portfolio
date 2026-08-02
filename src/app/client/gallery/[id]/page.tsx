@@ -10,13 +10,13 @@ export default async function ClientGalleryPage({ params }: { params: Promise<{ 
   if (!user) redirect("/login");
 
   const { id } = await params;
-  const album = getAlbum(id);
+  const album = await getAlbum(id);
   if (!album || album.visibility !== "public" && album.visibility !== "private") notFound();
   const isOwner = album.client_email.toLowerCase() === user.email.toLowerCase();
   if (album.visibility !== "private" || (!isOwner && user.role !== "admin")) notFound();
 
-  const photos = photosForAlbum(album.id);
-  const favorites = favoriteIdsFor(user.sub);
+  const photos = await photosForAlbum(album.id);
+  const favorites = await favoriteIdsFor(user.sub);
 
   return (
     <main className="mx-auto w-full max-w-[1120px] px-[clamp(16px,5vw,40px)]">
