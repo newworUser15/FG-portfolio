@@ -48,3 +48,11 @@ next-env.d.ts
 /public/uploads/*
 !/public/uploads/.gitkeep
 .git-broken/
+
+# Not used by this app — see README "Why Postgres, not SQLite" section.
+# If `npm create amplify` was ever run in this folder by mistake, ignore
+# its output so it can't get committed.
+/amplify/
+.amplify/
+amplify_outputs*
+amplifyconfiguration*
