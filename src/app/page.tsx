@@ -2,6 +2,12 @@ import { listPublicAlbums, photosForAlbum } from "@/lib/data/albums";
 import { decoratePhotos, stockReel, type PhotoVM } from "@/lib/photo-view";
 import PortfolioHome, { type GenreData } from "@/components/portfolio/PortfolioHome";
 
+// Cette page lit la base de données. Sans ceci, Next.js tente de la
+// pré-générer en HTML statique PENDANT le build (avant que la base ne soit
+// forcément joignable depuis l'environnement de build Amplify), ce qui
+// provoque des timeouts de 60s répétés et fait échouer le build.
+export const dynamic = "force-dynamic";
+
 const STOCK_SEED: Record<string, number> = { Portraits: 64, Landscapes: 683, Weddings: 106, Street: 483 };
 const GENRE_LABEL: Record<string, string> = { Portraits: "Portraits", Landscapes: "Mode", Weddings: "Mariage", Street: "Documentaire" };
 const CATEGORIES = ["Portraits", "Landscapes", "Weddings", "Street"] as const;
