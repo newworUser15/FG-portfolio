@@ -20,6 +20,13 @@ declare global {
 function createPool(): Pool {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
+    // TEMP DIAGNOSTIC — remove once the Amplify env var propagation issue
+    // is confirmed/fixed. Logs only key NAMES (never values) so nothing
+    // sensitive ends up in CloudWatch.
+    console.error(
+      "[diag] process.env keys visible to this Lambda:",
+      Object.keys(process.env).sort().join(", ")
+    );
     throw new Error(
       "DATABASE_URL is not set. Point it at your RDS/Aurora Postgres instance " +
         "(see .env.example) — set it in Amplify Hosting > App settings > Environment variables."
