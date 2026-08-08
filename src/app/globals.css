@@ -22,18 +22,26 @@
   --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
-*{ box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
-body {
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+/* Wrapped in Tailwind's `base` layer (instead of left unlayered) so that
+   utility classes like `text-ink`/`bg-paper` — which Tailwind v4 emits into
+   its `utilities` layer — can override these resets as expected. Unlayered
+   CSS always wins over ANY `@layer`-declared CSS regardless of specificity,
+   so leaving `button { color: inherit }` unlayered was silently beating
+   `.text-ink`, making button text the same color as its background. */
+@layer base {
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  input, button, select, textarea { font-family: inherit; color: inherit; }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--color-rust); color: #1a1815; }
 }
-input, button, select, textarea { font-family: inherit; color: inherit; }
-a { color: inherit; text-decoration: none; }
-::selection { background: var(--color-rust); color: #1a1815; }
 
 nav::-webkit-scrollbar { display: none; }
 
