@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getCookieConsent } from "./CookieConsent";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => void;
@@ -10,6 +11,8 @@ type BeforeInstallPromptEvent = Event & {
 export default function InstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
+  // Lifted above the RGPD banner while it's still showing, so the two never overlap.
+  const [aboveConsentBar, setAboveConsentBar] = useState(false);
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -25,9 +28,15 @@ export default function InstallPrompt() {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
+
+    setAboveConsentBar(!getCookieConsent());
+    const onConsentChange = () => setAboveConsentBar(false);
+    window.addEventListener("fgs-cookie-consent-change", onConsentChange);
+
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
+      window.removeEventListener("fgs-cookie-consent-change", onConsentChange);
     };
   }, []);
 
@@ -43,10 +52,13 @@ export default function InstallPrompt() {
           setDeferred(null);
         }
       }}
-      className="fixed z-[90] bg-paper px-[18px] py-[13px] text-[11px] tracking-[0.16em] uppercase text-ink shadow-[0_8px_30px_rgba(0,0,0,0.28)] hover:bg-rust"
+      className="fixed z-[90] flex items-center gap-1.5 border border-border-2 bg-surface/90 px-3 py-2 text-[10px] tracking-[0.1em] uppercase text-muted-2 shadow-[0_4px_14px_rgba(0,0,0,0.22)] backdrop-blur-sm transition-colors hover:border-paper hover:text-paper"
       style={{
         right: "max(18px, env(safe-area-inset-right,0px))",
-        bottom: "max(18px, env(safe-area-inset-bottom,0px))",
+        bottom: aboveConsentBar
+          ? "max(88px, calc(env(safe-area-inset-bottom, 0px) + 78px))"
+          : "max(18px, env(safe-area-inset-bottom,0px))",
+        transition: "bottom 0.2s ease",
       }}
     >
       ↓ Installer l&apos;app

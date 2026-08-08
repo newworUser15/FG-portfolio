@@ -4,6 +4,7 @@ import { UiProvider } from "@/components/ui/UiProvider";
 import Header from "@/components/Header";
 import GlobalOverlays from "@/components/ui/GlobalOverlays";
 import InstallPrompt from "@/components/ui/InstallPrompt";
+import CookieConsent from "@/components/ui/CookieConsent";
 import { getSession } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
@@ -43,6 +44,7 @@ export default async function RootLayout({
           </div>
           <GlobalOverlays user={user} />
           <InstallPrompt />
+          <CookieConsent />
         </UiProvider>
       </body>
     </html>
