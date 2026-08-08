@@ -6,6 +6,13 @@ frontend:
         - npm ci
     build:
       commands:
+        # Next.js server components don't get Amplify's console-configured
+        # env vars automatically (by design, to keep build secrets out of
+        # the server runtime by default). Writing them into .env.production
+        # here makes Next.js load them at runtime — see
+        # https://docs.aws.amazon.com/amplify/latest/userguide/ssr-environment-variables.html
+        # (AWS_REGION is NOT listed here: Lambda provides it natively.)
+        - env | grep -e DATABASE_URL -e SESSION_SECRET -e S3_UPLOADS_BUCKET -e DATABASE_SSL -e DATABASE_POOL_MAX -e S3_PUBLIC_URL_BASE >> .env.production
         - npm run build
   artifacts:
     baseDirectory: .next
