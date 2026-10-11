@@ -54,22 +54,22 @@ export default function PortfolioHome({ genres }: { genres: GenreData[] }) {
         <div className="fgs-col fgs-colB">
           <div onClick={() => setGalleryModal("Portraits")} className="fgs-tile fgs-t-portraits fgs-pos-top fgs-scrim-top">
             <CrossfadeReel reel={byCat.Portraits.reel} />
-            <div className="fgs-label">Portraits</div>
+            <div className="fgs-label">{byCat.Portraits.label}</div>
           </div>
           <div onClick={() => setGalleryModal("Street")} className="fgs-tile fgs-t-doc fgs-pos-bottom fgs-scrim-bottom">
             <CrossfadeReel reel={byCat.Street.reel} />
-            <div className="fgs-label">Documentaire</div>
+            <div className="fgs-label">{byCat.Street.label}</div>
           </div>
         </div>
 
         <div className="fgs-col fgs-colC">
           <div onClick={() => setGalleryModal("Landscapes")} className="fgs-tile fgs-t-mode fgs-pos-top fgs-scrim-top">
             <CrossfadeReel reel={byCat.Landscapes.reel} />
-            <div className="fgs-label">Mode</div>
+            <div className="fgs-label">{byCat.Landscapes.label}</div>
           </div>
           <div onClick={() => setGalleryModal("Weddings")} className="fgs-tile fgs-t-wedding fgs-pos-bottom fgs-scrim-bottom">
             <CrossfadeReel reel={byCat.Weddings.reel} />
-            <div className="fgs-label">Mariage</div>
+            <div className="fgs-label">{byCat.Weddings.label}</div>
           </div>
         </div>
 

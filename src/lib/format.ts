@@ -1,9 +1,11 @@
+import { CATEGORY_LABELS } from "./constants";
+
 export function money(n: number): string {
   return (
     Number(n || 0).toLocaleString("fr-FR", {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
-    }) + " $"
+    }) + " €"
   );
 }
 
@@ -38,12 +40,6 @@ export function fmtTime(ts: number): string {
 }
 
 export function catFR(cat: string): string {
-  const map: Record<string, string> = {
-    Portraits: "Portraits",
-    Weddings: "Mariages",
-    Landscapes: "Paysages",
-    Street: "Rue",
-    All: "Tout",
-  };
-  return map[cat] || cat;
+  if (cat === "All") return "Tout";
+  return (CATEGORY_LABELS as Record<string, string>)[cat] || cat;
 }

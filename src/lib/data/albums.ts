@@ -100,7 +100,9 @@ export async function updateAlbum(
   id: string,
   patch: Partial<Pick<AlbumRow, "title" | "category" | "visibility" | "client_email">>
 ): Promise<void> {
-  const fields = Object.keys(patch);
+  // Liste blanche : seuls ces noms de colonnes peuvent finir dans la requête.
+  const allowed = ["title", "category", "visibility", "client_email"];
+  const fields = Object.keys(patch).filter((f) => allowed.includes(f));
   if (!fields.length) return;
   const setClause = fields.map((f, i) => `${f} = $${i + 1}`).join(", ");
   const values = fields.map((f) => (patch as Record<string, unknown>)[f]);
@@ -112,7 +114,10 @@ export async function deleteAlbum(id: string): Promise<void> {
 }
 
 export async function setCover(albumId: string, photoId: string): Promise<void> {
-  await exec("UPDATE albums SET cover_photo_id = $1 WHERE id = $2", [photoId, albumId]);
+  await exec(
+    "UPDATE albums SET cover_photo_id = $1 WHERE id = $2 AND EXISTS (SELECT 1 FROM photos WHERE id = $1 AND album_id = $2)",
+    [photoId, albumId]
+  );
 }
 
 export async function addPhoto(
@@ -141,8 +146,8 @@ export async function addPhoto(
   return row;
 }
 
-export async function deletePhoto(photoId: string): Promise<void> {
-  await exec("DELETE FROM photos WHERE id = $1", [photoId]);
+export async function deletePhoto(photoId: string): Promise<PhotoRow | undefined> {
+  return queryOne<PhotoRow>("DELETE FROM photos WHERE id = $1 RETURNING *", [photoId]);
 }
 
 export function randomTone(): string {

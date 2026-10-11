@@ -8,6 +8,13 @@ import type { SessionUser } from "@/lib/auth/session";
 const navItemStyle =
   "cursor-pointer whitespace-nowrap flex items-center px-2 py-3 text-[#ADA79B] hover:text-paper transition-colors";
 
+// Vide le cache du service worker à la déconnexion (sécurité sur appareil partagé).
+function clearOfflineCache() {
+  try {
+    navigator.serviceWorker?.controller?.postMessage("fgs-clear-cache");
+  } catch {}
+}
+
 export default function Header({ user }: { user: SessionUser | null }) {
   const { menuOpen, toggleMenu, closeMenu, openInfo, openBooking } = useUi();
   const isAdmin = user?.role === "admin";
@@ -32,7 +39,7 @@ export default function Header({ user }: { user: SessionUser | null }) {
           {isClient && <Link href="/client" className={navItemStyle}>Client</Link>}
           {isAdmin && <Link href="/admin" className={navItemStyle}>Admin</Link>}
           {user ? (
-            <form action={logoutAction}>
+            <form action={logoutAction} onSubmit={clearOfflineCache}>
               <button type="submit" className={navItemStyle}>Déconnexion</button>
             </form>
           ) : (
@@ -66,7 +73,7 @@ export default function Header({ user }: { user: SessionUser | null }) {
             {isClient && <Link href="/client" onClick={closeMenu} className="border-b border-border py-[14px] text-[15px] tracking-[0.06em]">Client</Link>}
             {isAdmin && <Link href="/admin" onClick={closeMenu} className="border-b border-border py-[14px] text-[15px] tracking-[0.06em]">Admin</Link>}
             {user ? (
-              <form action={logoutAction}>
+              <form action={logoutAction} onSubmit={clearOfflineCache}>
                 <button type="submit" className="w-full border-b border-border py-[14px] text-left text-[15px] tracking-[0.06em]">Déconnexion</button>
               </form>
             ) : (

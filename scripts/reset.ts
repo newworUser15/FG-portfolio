@@ -1,9 +1,9 @@
-import "dotenv/config";
+import "./env";
 import { exec, closePool } from "../src/lib/db";
 
 async function main() {
   await exec(`
-    DROP TABLE IF EXISTS favorites, quote_items, quotes, messages, message_threads,
+    DROP TABLE IF EXISTS login_attempts, favorites, quote_items, quotes, messages, message_threads,
       appointments, photos, albums, users CASCADE;
   `);
   console.log("Database reset. Run \`npm run db:migrate\` and \`npm run db:seed\` again.");

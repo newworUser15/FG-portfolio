@@ -73,7 +73,7 @@ export default function ComposeQuoteModal({
                     <input
                       type="number" name="itemPrice" value={it.price}
                       onChange={(e) => setItems((arr) => arr.map((x, idx) => (idx === i ? { ...x, price: Number(e.target.value) } : x)))}
-                      placeholder="$" className="w-[74px] border border-border-2 bg-surface p-[10px_8px] text-right text-[16px] outline-none"
+                      placeholder="€" className="w-[74px] border border-border-2 bg-surface p-[10px_8px] text-right text-[16px] outline-none"
                     />
                     <button type="button" onClick={() => setItems((arr) => arr.filter((_, idx) => idx !== i))} className="border-none bg-transparent px-0.5 text-[18px] leading-none text-faint hover:text-danger">×</button>
                   </div>
@@ -85,7 +85,7 @@ export default function ComposeQuoteModal({
             </div>
             <div className="flex items-center justify-between border-t border-border pt-3.5">
               <span className="text-[11px] tracking-[0.16em] uppercase text-muted">Total</span>
-              <span className="text-[22px] font-light">{total.toLocaleString("fr-FR")} $</span>
+              <span className="text-[22px] font-light">{total.toLocaleString("fr-FR")} €</span>
             </div>
             {state?.error && <div className="text-[13px] text-danger">{state.error}</div>}
             <button type="submit" disabled={pending} className="fgs-btn-primary">Envoyer le devis</button>

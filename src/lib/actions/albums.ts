@@ -1,18 +1,36 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "../auth/server";
 import {
-  createAlbum, updateAlbum, deleteAlbum, addPhoto, deletePhoto, setCover,
-  randomTone, randomAspect, type Visibility,
+  createAlbum, updateAlbum, deleteAlbum, addPhoto, deletePhoto, setCover, getAlbum,
+  photosForAlbum, randomTone, randomAspect, type Visibility,
 } from "../data/albums";
-import { uid } from "../db";
-import { uploadPublicFile } from "../storage/s3";
+import { CATEGORIES } from "../constants";
+import {
+  ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES, createSignedUploadUrl, deleteObjects,
+  keyFromPublicUrl, objectExists, publicUrlFor,
+} from "../storage/supabase";
+
+function revalidateAlbum(albumId: string) {
+  revalidatePath(`/admin/album/${albumId}`);
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath(`/album/${albumId}`);
+  revalidatePath("/client");
+}
 
 export async function createAlbumAction() {
   await requireAdmin();
-  const album = await createAlbum({ title: "Album sans titre", dateLabel: "Juin 2026", category: "Portraits", visibility: "private" });
+  const dateLabel = new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const album = await createAlbum({
+    title: "Album sans titre",
+    dateLabel: dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1),
+    category: "Portraits",
+    visibility: "private",
+  });
   revalidatePath("/admin");
   redirect(`/admin/album/${album.id}`);
 }
@@ -22,20 +40,30 @@ export async function updateAlbumFieldAction(
   patch: { title?: string; category?: string; visibility?: Visibility; clientEmail?: string }
 ) {
   await requireAdmin();
-  const dbPatch: Record<string, string> = {};
-  if (patch.title !== undefined) dbPatch.title = patch.title;
-  if (patch.category !== undefined) dbPatch.category = patch.category;
-  if (patch.visibility !== undefined) dbPatch.visibility = patch.visibility;
-  if (patch.clientEmail !== undefined) dbPatch.client_email = patch.clientEmail;
-  await updateAlbum(albumId, dbPatch as never);
-  revalidatePath(`/admin/album/${albumId}`);
-  revalidatePath("/admin");
+  const dbPatch: { title?: string; category?: string; visibility?: Visibility; client_email?: string } = {};
+  if (typeof patch.title === "string") {
+    const title = patch.title.trim().slice(0, 150);
+    if (title) dbPatch.title = title;
+  }
+  if (typeof patch.category === "string" && (CATEGORIES as readonly string[]).includes(patch.category)) {
+    dbPatch.category = patch.category;
+  }
+  if (patch.visibility === "public" || patch.visibility === "private") {
+    dbPatch.visibility = patch.visibility;
+  }
+  if (typeof patch.clientEmail === "string") {
+    dbPatch.client_email = patch.clientEmail.trim().toLowerCase().slice(0, 200);
+  }
+  await updateAlbum(albumId, dbPatch);
+  revalidateAlbum(albumId);
 }
 
 export async function deleteAlbumAction(albumId: string) {
   await requireAdmin();
+  const photos = await photosForAlbum(albumId);
   await deleteAlbum(albumId);
-  revalidatePath("/admin");
+  await deleteObjects(photos.map((p) => keyFromPublicUrl(p.src)).filter((k): k is string => !!k));
+  revalidateAlbum(albumId);
   redirect("/admin");
 }
 
@@ -43,36 +71,64 @@ export async function addPlaceholderPhotoAction(albumId: string) {
   await requireAdmin();
   const { w, h } = randomAspect();
   await addPhoto(albumId, { width: w, height: h, tone: randomTone(), caption: "Nouvelle image" });
-  revalidatePath(`/admin/album/${albumId}`);
+  revalidateAlbum(albumId);
 }
 
 export async function deletePhotoAction(albumId: string, photoId: string) {
   await requireAdmin();
-  await deletePhoto(photoId);
-  revalidatePath(`/admin/album/${albumId}`);
+  const removed = await deletePhoto(photoId);
+  const key = keyFromPublicUrl(removed?.src);
+  if (key) await deleteObjects([key]);
+  revalidateAlbum(albumId);
 }
 
 export async function setCoverAction(albumId: string, photoId: string) {
   await requireAdmin();
   await setCover(albumId, photoId);
-  revalidatePath(`/admin/album/${albumId}`);
+  revalidateAlbum(albumId);
 }
 
-export async function uploadPhotosAction(albumId: string, formData: FormData) {
+export type UploadTicket = { ok: true; key: string; uploadUrl: string } | { ok: false; error: string };
+
+/** Étape 1 de l'envoi : vérifie le fichier et renvoie une URL d'envoi signée. */
+export async function createPhotoUploadAction(
+  albumId: string,
+  file: { name: string; type: string; size: number }
+): Promise<UploadTicket> {
   await requireAdmin();
-  const files = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
-  for (const file of files) {
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-    const key = `albums/${albumId}/${uid("img")}.${ext}`;
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const url = await uploadPublicFile(key, buffer, file.type || "application/octet-stream");
-    await addPhoto(albumId, {
-      src: url,
-      width: 4,
-      height: 5,
-      tone: randomTone(),
-      caption: file.name.replace(/\.[^.]+$/, ""),
-    });
+  if (!(await getAlbum(albumId))) return { ok: false, error: "Album introuvable." };
+  const ext = ALLOWED_IMAGE_TYPES[file.type];
+  if (!ext) return { ok: false, error: `« ${file.name} » : format non pris en charge (JPEG, PNG, WebP, AVIF ou GIF).` };
+  if (!(file.size > 0) || file.size > MAX_UPLOAD_BYTES) {
+    return { ok: false, error: `« ${file.name} » dépasse ${MAX_UPLOAD_BYTES / 1024 / 1024} Mo.` };
   }
-  revalidatePath(`/admin/album/${albumId}`);
+  // Nom de fichier aléatoire et impossible à deviner.
+  const key = `albums/${albumId}/${randomUUID()}.${ext}`;
+  const uploadUrl = await createSignedUploadUrl(key);
+  return { ok: true, key, uploadUrl };
+}
+
+/** Étape 2 : une fois le fichier envoyé, on l'enregistre dans l'album. */
+export async function registerUploadedPhotoAction(
+  albumId: string,
+  input: { key: string; caption: string; width: number; height: number }
+): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+  const expectedPrefix = `albums/${albumId}/`;
+  const name = input.key.slice(expectedPrefix.length);
+  if (!input.key.startsWith(expectedPrefix) || !/^[0-9a-f-]{36}\.(jpg|png|webp|avif|gif)$/.test(name)) {
+    return { ok: false, error: "Fichier invalide." };
+  }
+  if (!(await objectExists(input.key))) return { ok: false, error: "Le fichier n'a pas été reçu." };
+  const width = Number.isFinite(input.width) && input.width > 0 ? Math.round(input.width) : 4;
+  const height = Number.isFinite(input.height) && input.height > 0 ? Math.round(input.height) : 5;
+  await addPhoto(albumId, {
+    src: publicUrlFor(input.key),
+    width,
+    height,
+    tone: randomTone(),
+    caption: String(input.caption || "").slice(0, 200),
+  });
+  revalidateAlbum(albumId);
+  return { ok: true };
 }

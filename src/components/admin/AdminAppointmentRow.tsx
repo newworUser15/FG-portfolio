@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setAppointmentStatusAction } from "@/lib/actions/appointments";
 import type { AppointmentRow } from "@/lib/data/appointments";
@@ -12,10 +12,15 @@ export default function AdminAppointmentRow({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   const a = appointment;
 
   const act = (status: "confirmed" | "declined") =>
-    startTransition(async () => { await setAppointmentStatusAction(a.id, status); router.refresh(); });
+    startTransition(async () => {
+      const res = await setAppointmentStatusAction(a.id, status);
+      setError(res.ok ? null : res.error ?? "Erreur.");
+      router.refresh();
+    });
 
   return (
     <div className="border border-border bg-surface p-[16px_18px]">
@@ -40,6 +45,7 @@ export default function AdminAppointmentRow({
           </button>
         </div>
       )}
+      {error && <div className="mt-2 text-[13px] text-danger">{error}</div>}
     </div>
   );
 }

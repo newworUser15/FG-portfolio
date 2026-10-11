@@ -4,13 +4,22 @@ import { useEffect, useState } from "react";
 
 const CONSENT_KEY = "fgs-cookie-consent";
 
-export type CookieConsentChoice = "accepted" | "rejected";
+export type CookieConsentChoice = "acknowledged";
 
-/** Read the stored consent choice (client-only; returns null during SSR/before hydration). */
+/**
+ * Le site n'utilise que des cookies strictement nécessaires (session de
+ * connexion). Selon la CNIL, ils ne demandent pas de consentement : ce
+ * bandeau est donc purement informatif, avec un seul bouton « OK ».
+ * Si un outil de mesure d'audience est ajouté un jour, il faudra revenir à
+ * un vrai choix Accepter / Refuser AVANT de le charger.
+ */
 export function getCookieConsent(): CookieConsentChoice | null {
   if (typeof window === "undefined") return null;
-  const v = window.localStorage.getItem(CONSENT_KEY);
-  return v === "accepted" || v === "rejected" ? v : null;
+  try {
+    return window.localStorage.getItem(CONSENT_KEY) ? "acknowledged" : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function CookieConsent() {
@@ -20,9 +29,9 @@ export default function CookieConsent() {
     if (!getCookieConsent()) setVisible(true); // eslint-disable-line react-hooks/set-state-in-effect
   }, []);
 
-  const choose = (choice: CookieConsentChoice) => {
+  const dismiss = () => {
     try {
-      window.localStorage.setItem(CONSENT_KEY, choice);
+      window.localStorage.setItem(CONSENT_KEY, "acknowledged");
     } catch {}
     window.dispatchEvent(new Event("fgs-cookie-consent-change"));
     setVisible(false);
@@ -32,29 +41,22 @@ export default function CookieConsent() {
 
   return (
     <div
-      role="dialog"
-      aria-label="Consentement aux cookies"
+      role="region"
+      aria-label="Information sur les cookies"
       className="fixed inset-x-0 bottom-0 z-[95] border-t border-border bg-surface/97 px-[18px] py-4 backdrop-blur-sm sm:px-[26px]"
       style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom,0px))" }}
     >
       <div className="mx-auto flex max-w-[1120px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-[640px] text-[12px] leading-[1.6] text-muted-2">
-          Ce site utilise des cookies essentiels à son fonctionnement (connexion, réservation)
-          et, si vous l&apos;acceptez, des cookies de mesure d&apos;audience. Conformément au RGPD,
-          votre choix est enregistré uniquement sur cet appareil et vous pouvez en changer à tout moment.
+          Ce site utilise uniquement des cookies essentiels à son fonctionnement (connexion à
+          l&apos;espace client). Aucun cookie publicitaire ni de mesure d&apos;audience n&apos;est déposé.
         </p>
         <div className="flex flex-none gap-2">
           <button
-            onClick={() => choose("rejected")}
-            className="border border-border-2 px-4 py-[9px] text-[11px] tracking-[0.12em] uppercase text-muted-2 hover:border-paper hover:text-paper"
+            onClick={dismiss}
+            className="bg-paper px-5 py-[9px] text-[11px] tracking-[0.12em] uppercase text-ink hover:bg-rust hover:text-paper"
           >
-            Refuser
-          </button>
-          <button
-            onClick={() => choose("accepted")}
-            className="bg-paper px-4 py-[9px] text-[11px] tracking-[0.12em] uppercase text-ink hover:bg-rust hover:text-paper"
-          >
-            Accepter
+            OK
           </button>
         </div>
       </div>

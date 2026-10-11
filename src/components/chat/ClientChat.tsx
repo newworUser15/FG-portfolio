@@ -1,7 +1,7 @@
 "use client";
 
 import ChatThread, { type ChatMessage } from "./ChatThread";
-import { sendClientMessageAction, sendAutoReplyAction } from "@/lib/actions/messages";
+import { sendClientMessageAction } from "@/lib/actions/messages";
 
 export default function ClientChat({ initialMessages }: { initialMessages: ChatMessage[] }) {
   return (
@@ -9,7 +9,6 @@ export default function ClientChat({ initialMessages }: { initialMessages: ChatM
       initialMessages={initialMessages}
       viewerRole="client"
       onSend={(text) => sendClientMessageAction(text)}
-      onAfterSend={(threadId) => sendAutoReplyAction(threadId)}
       placeholder="Écrire un message…"
       emptyLabel="Dites bonjour — lancez la conversation ci-dessous."
     />

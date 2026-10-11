@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./env";
 import { ensureSchema, query, exec, closePool, uid } from "../src/lib/db";
 import { createUser, findUserByEmail } from "../src/lib/data/users";
 import { createAlbum, addPhoto } from "../src/lib/data/albums";
@@ -11,6 +11,9 @@ const TONES = [
   "#362E29","#2C302D","#332F2A","#26282A","#352E27","#2A2D28",
   "#302B24","#282B2A","#332C25","#252826",
 ];
+const DEMO_CLIENT_EMAIL = "client@demo.com";
+const DEMO_CLIENT_PASSWORD = "demo-client-2026";
+
 const AR: [number, number][] = [[4,5],[3,4],[1,1],[4,3],[5,4],[2,3],[3,2],[4,5]];
 
 function dayOffset(n: number): string {
@@ -28,14 +31,32 @@ async function count(table: string): Promise<number> {
 async function main() {
   await ensureSchema();
 
-  console.log("Seeding accounts...");
-  let admin = await findUserByEmail("admin@studio.com");
-  if (!admin) {
-    admin = await createUser({ email: "admin@studio.com", password: "admin", name: "Florian Gitton", role: "admin" });
+  // --- Compte admin : identifiants lus dans les variables d'environnement,
+  // jamais de mot de passe par défaut.
+  const adminEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD || "";
+  if (!adminEmail || adminPassword.length < 10) {
+    throw new Error(
+      "Définissez ADMIN_EMAIL et ADMIN_PASSWORD (10 caractères minimum) dans .env.local avant de lancer le seed."
+    );
   }
-  let client = await findUserByEmail("client@demo.com");
-  if (!client) {
-    client = await createUser({ email: "client@demo.com", password: "demo", name: "Sofia Marin", role: "client" });
+  console.log("Création du compte admin...");
+  if (!(await findUserByEmail(adminEmail))) {
+    await createUser({ email: adminEmail, password: adminPassword, name: "Florian Gitton", role: "admin" });
+  } else {
+    console.log("  Le compte admin existe déjà, inchangé.");
+  }
+
+  // --- Données de démonstration : uniquement avec `npm run db:seed -- --demo`.
+  if (!process.argv.includes("--demo")) {
+    console.log("Seed terminé (sans données de démo). Ajoutez --demo pour créer des albums/clients d'exemple.");
+    await closePool();
+    return;
+  }
+
+  console.log("Création du client de démo...");
+  if (!(await findUserByEmail(DEMO_CLIENT_EMAIL))) {
+    await createUser({ email: DEMO_CLIENT_EMAIL, password: DEMO_CLIENT_PASSWORD, name: "Sofia Marin", role: "client" });
   }
 
   if ((await count("albums")) > 0) {
@@ -118,9 +139,9 @@ async function main() {
     await exec("UPDATE quotes SET status = 'accepted' WHERE title = 'Mariage — Journée complète'");
   }
 
-  console.log("Seed complete.");
-  console.log("  Admin  → admin@studio.com / admin");
-  console.log("  Client → client@demo.com / demo");
+  console.log("Seed terminé.");
+  console.log(`  Admin  → ${adminEmail} / (ADMIN_PASSWORD)`);
+  console.log(`  Client de démo → ${DEMO_CLIENT_EMAIL} / ${DEMO_CLIENT_PASSWORD}`);
   await closePool();
 }
 

@@ -1,18 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "../auth/server";
+import { requireUser, requireAdmin } from "../auth/server";
 import { ensureThread, addMessage, getThread } from "../data/messages";
 
-const AUTO_REPLIES = [
-  "Bien reçu — merci ! Je reviens vers vous très vite.",
-  "Parfait, c’est noté. Je vous envoie les détails bientôt.",
-  "Merci beaucoup ! À très vite.",
-];
+const MAX_MESSAGE_LENGTH = 2000;
 
 export async function sendClientMessageAction(text: string) {
   const user = await requireUser();
-  const trimmed = text.trim();
+  const trimmed = String(text ?? "").trim().slice(0, MAX_MESSAGE_LENGTH);
   if (!trimmed) return { threadId: null };
   const thread = await ensureThread(user.email, user.name);
   await addMessage({ threadId: thread.id, from: "client", text: trimmed });
@@ -21,22 +17,14 @@ export async function sendClientMessageAction(text: string) {
   return { threadId: thread.id };
 }
 
+// Seul l'admin (Florian) peut répondre au nom du studio.
 export async function sendAdminReplyAction(threadId: string, text: string) {
-  await requireUser();
-  const trimmed = text.trim();
+  await requireAdmin();
+  const trimmed = String(text ?? "").trim().slice(0, MAX_MESSAGE_LENGTH);
   if (!trimmed) return;
-  const thread = await getThread(threadId);
+  const thread = await getThread(String(threadId));
   if (!thread) return;
-  await addMessage({ threadId, from: "admin", text: trimmed });
-  revalidatePath("/client/messages");
-  revalidatePath("/admin/messages");
-}
-
-export async function sendAutoReplyAction(threadId: string) {
-  const thread = await getThread(threadId);
-  if (!thread) return;
-  const reply = AUTO_REPLIES[Math.floor(Math.random() * AUTO_REPLIES.length)];
-  await addMessage({ threadId, from: "admin", text: reply });
+  await addMessage({ threadId: thread.id, from: "admin", text: trimmed });
   revalidatePath("/client/messages");
   revalidatePath("/admin/messages");
 }

@@ -2,16 +2,14 @@ import path from "node:path";
 import fs from "node:fs";
 import { Pool, type QueryResultRow } from "pg";
 
-// Postgres connection pool (Amazon RDS / Aurora). Amplify's SSR compute
-// runs on Lambda with a read-only, ephemeral filesystem, so a file-based
-// database (the original SQLite version of this app) cannot work there —
-// every write, and even the first `CREATE TABLE`, needs a real network
-// database instead.
+// Pool de connexions Postgres (base Supabase).
 //
-// The pool is created lazily (on first query), not at module load. Next.js
-// imports route modules at build time to collect metadata, without ever
-// running a request — eagerly connecting here would break `next build` in
-// any environment where DATABASE_URL isn't set at build time.
+// Sur Vercel, chaque requête peut tourner dans une instance serverless
+// différente : utilisez l'URL du "Transaction pooler" de Supabase (port 6543)
+// et gardez un pool très petit par instance.
+//
+// Le pool est créé à la première requête (et pas au chargement du module)
+// pour que `next build` fonctionne même sans DATABASE_URL.
 
 declare global {
   var __fgsPool: Pool | undefined;
@@ -21,22 +19,20 @@ function createPool(): Pool {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error(
-      "DATABASE_URL is not set. Point it at your RDS/Aurora Postgres instance " +
-        "(see .env.example) — set it in Amplify Hosting > App settings > Environment variables."
+      "DATABASE_URL n'est pas défini. Copiez l'URL de connexion Supabase (Transaction pooler) " +
+        "dans .env.local en local et dans Vercel > Settings > Environment Variables (voir .env.example)."
     );
   }
   return new Pool({
     connectionString,
-    // RDS/Aurora endpoints use certs from Amazon's own CA; skip strict
-    // verification unless you've installed the RDS CA bundle.
+    // Connexion chiffrée (TLS) vers Supabase. DATABASE_SSL=false uniquement
+    // pour une base Postgres locale sans TLS.
     ssl:
       process.env.DATABASE_SSL === "false"
         ? undefined
         : { rejectUnauthorized: false },
-    // Lambda invocations are single-request-at-a-time per container, so keep
-    // the per-container pool small. Put RDS Proxy in front in production to
-    // avoid exhausting RDS connections under concurrent Lambda invocations.
-    max: Number(process.env.DATABASE_POOL_MAX || 3),
+    // Petit pool par instance serverless ; le pooler Supabase mutualise le reste.
+    max: Number(process.env.DATABASE_POOL_MAX || 2),
     idleTimeoutMillis: 10_000,
   });
 }

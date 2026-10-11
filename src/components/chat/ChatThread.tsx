@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { fmtTime } from "@/lib/format";
+
+// Intervalle de rafraîchissement automatique des messages (pas de temps réel).
+const REFRESH_MS = 15_000;
 
 export type ChatMessage = { id: string; from: "client" | "admin"; text: string; ts: number };
 
@@ -9,22 +13,20 @@ export default function ChatThread({
   initialMessages,
   viewerRole,
   onSend,
-  onAfterSend,
   placeholder,
   emptyLabel,
 }: {
   initialMessages: ChatMessage[];
   viewerRole: "client" | "admin";
   onSend: (text: string) => Promise<{ threadId: string | null } | void>;
-  onAfterSend?: (threadId: string) => Promise<void>;
   placeholder: string;
   emptyLabel: string;
 }) {
   const [messages, setMessages] = useState(initialMessages);
   const [input, setInput] = useState("");
-  const [typing, setTyping] = useState(false);
   const [, startTransition] = useTransition();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   // Merges fresh server data (new thread, admin reply) into local optimistic state.
   useEffect(() => setMessages(initialMessages), [initialMessages]); // eslint-disable-line react-hooks/set-state-in-effect
@@ -32,7 +34,15 @@ export default function ChatThread({
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, typing]);
+  }, [messages]);
+
+  // Récupère les nouveaux messages régulièrement quand l'onglet est visible.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, REFRESH_MS);
+    return () => clearInterval(id);
+  }, [router]);
 
   const send = () => {
     const text = input.trim();
@@ -41,14 +51,8 @@ export default function ChatThread({
     const optimistic: ChatMessage = { id: "tmp-" + Date.now(), from: viewerRole, text, ts: Date.now() };
     setMessages((m) => [...m, optimistic]);
     startTransition(async () => {
-      const result = await onSend(text);
-      if (onAfterSend && result && "threadId" in result && result.threadId) {
-        setTyping(true);
-        setTimeout(async () => {
-          await onAfterSend!(result.threadId!);
-          setTyping(false);
-        }, 1600);
-      }
+      await onSend(text);
+      router.refresh();
     });
   };
 
@@ -83,13 +87,6 @@ export default function ChatThread({
             </div>
           );
         })}
-        {typing && (
-          <div className="flex justify-start">
-            <div className="border border-border bg-surface p-[10px_14px] text-[13px] text-muted" style={{ borderRadius: 16, borderBottomLeftRadius: 4 }}>
-              Florian est en train d&rsquo;écrire…
-            </div>
-          </div>
-        )}
       </div>
       <div className="flex gap-2.5 border-t border-border py-[14px_0_20px] pt-[14px] pb-5">
         <input
@@ -98,6 +95,7 @@ export default function ChatThread({
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
           placeholder={placeholder}
+          maxLength={2000}
           className="flex-1 border border-border-2 bg-surface p-[13px_15px] text-[16px] outline-none"
           style={{ borderRadius: 22 }}
         />

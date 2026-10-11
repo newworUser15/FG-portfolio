@@ -76,8 +76,8 @@ export default function InfoModals() {
 
   if (infoModal === "services") {
     const services = [
-      { title: "Séance portrait", detail: "2 heures · à partir de 420 $" },
-      { title: "Reportage mariage", detail: "Journée complète · à partir de 2 400 $" },
+      { title: "Séance portrait", detail: "2 heures · à partir de 420 €" },
+      { title: "Reportage mariage", detail: "Journée complète · à partir de 2 400 €" },
       { title: "Éditorial / commercial", detail: "Demi-journée ou journée complète · sur devis" },
     ];
     return (

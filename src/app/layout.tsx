@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     title: "Florian Gitton",
   },
   icons: {
-    apple: "/icons/apple-touch-180.png",
+    apple: "/apple-touch-180.png",
   },
 };
 

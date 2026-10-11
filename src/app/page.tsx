@@ -1,15 +1,15 @@
 import { listPublicAlbums, photosForAlbum } from "@/lib/data/albums";
 import { decoratePhotos, stockReel, type PhotoVM } from "@/lib/photo-view";
 import PortfolioHome, { type GenreData } from "@/components/portfolio/PortfolioHome";
+import { catFR } from "@/lib/format";
 
 // Cette page lit la base de données. Sans ceci, Next.js tente de la
 // pré-générer en HTML statique PENDANT le build (avant que la base ne soit
-// forcément joignable depuis l'environnement de build Amplify), ce qui
+// forcément joignable depuis l'environnement de build Vercel), ce qui
 // provoque des timeouts de 60s répétés et fait échouer le build.
 export const dynamic = "force-dynamic";
 
 const STOCK_SEED: Record<string, number> = { Portraits: 64, Landscapes: 683, Weddings: 106, Street: 483 };
-const GENRE_LABEL: Record<string, string> = { Portraits: "Portraits", Landscapes: "Mode", Weddings: "Mariage", Street: "Documentaire" };
 const CATEGORIES = ["Portraits", "Landscapes", "Weddings", "Street"] as const;
 
 export default async function Home() {
@@ -27,7 +27,7 @@ export default async function Home() {
         id: `${reelSource[i % reelSource.length].id}-reel-${i}`,
         delay: `${-i * 4}s`,
       }));
-      return { category: cat, label: GENRE_LABEL[cat], reel, modalPhotos: photos };
+      return { category: cat, label: catFR(cat), reel, modalPhotos: photos };
     })
   );
 
