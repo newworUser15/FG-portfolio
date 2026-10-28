@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, useActionState } from "react";
 import { useUi } from "./UiProvider";
 import { buildMonth, MONTH_NAMES, DOW_LABELS } from "@/lib/calendar";
 import { prettyDate } from "@/lib/format";
-import { SERVICES } from "@/lib/constants";
 import {
   createBookingAction,
   getMonthAvailabilityAction,
@@ -13,7 +12,7 @@ import {
 } from "@/lib/actions/booking";
 import type { SessionUser } from "@/lib/auth/session";
 
-export default function BookingModal({ user }: { user: SessionUser | null }) {
+export default function BookingModal({ user, services }: { user: SessionUser | null; services: string[] }) {
   const { bookingOpen, closeBooking, showToast } = useUi();
   const today = new Date();
   const [calY, setCalY] = useState(today.getFullYear());
@@ -23,7 +22,7 @@ export default function BookingModal({ user }: { user: SessionUser | null }) {
   const [slots, setSlots] = useState<{ slot: string; taken: boolean }[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [step, setStep] = useState<1 | 2>(1);
-  const [service, setService] = useState<string>(SERVICES[0]);
+  const [service, setService] = useState<string>(services[0] ?? "");
   const [note, setNote] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -198,7 +197,7 @@ export default function BookingModal({ user }: { user: SessionUser | null }) {
             <div>
               <label className="mb-[9px] block text-[11px] tracking-[0.16em] uppercase text-muted">Type de séance</label>
               <div className="flex flex-wrap gap-2">
-                {SERVICES.map((s) => (
+                {services.map((s) => (
                   <span
                     key={s}
                     onClick={() => setService(s)}

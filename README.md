@@ -73,6 +73,20 @@ Supabase).
 - `src/lib/schema.sql` — schéma Postgres
 - `scripts/` — `migrate.ts`, `seed.ts`, `reset.ts`
 
+## Ce que l'admin peut gérer
+
+- **Albums** : titre, date affichée, catégorie, public/privé (partagé avec
+  l'e-mail d'un client), import de photos, couverture, suppression.
+- **Ordre des photos** : glisser-déposer sur ordinateur, flèches ◀ ▶ sur
+  téléphone. **Légendes** modifiables directement sous chaque photo.
+- **Contenu du site** (Admin → Contenu du site) : images des cases
+  « À propos », « Services » et « Contact », photo de la fenêtre
+  « À propos », texte « À propos », services et tarifs, types de séance
+  proposés à la réservation, e-mail, téléphone, liens Instagram/Facebook.
+  Les cases Portraits, Mode, Mariage et Documentaire de l'accueil utilisent
+  automatiquement les photos des albums publics de la catégorie.
+- **Rendez-vous**, **messages** et **devis**.
+
 ## Sécurité et fonctionnement
 
 - **Photos** : le navigateur de l'admin envoie chaque photo directement à

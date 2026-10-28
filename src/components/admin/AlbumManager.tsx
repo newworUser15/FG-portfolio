@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Lightbox from "@/components/Lightbox";
 import type { AlbumRow } from "@/lib/data/albums";
@@ -8,6 +8,7 @@ import type { PhotoVM } from "@/lib/photo-view";
 import {
   updateAlbumFieldAction, deleteAlbumAction, addPlaceholderPhotoAction,
   deletePhotoAction, setCoverAction, createPhotoUploadAction, registerUploadedPhotoAction,
+  reorderPhotosAction, updatePhotoCaptionAction,
 } from "@/lib/actions/albums";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/constants";
 
@@ -59,6 +60,19 @@ async function uploadFiles(
   return errors;
 }
 
+type AdminPhoto = PhotoVM & { isCover: boolean };
+
+function moveItem<T>(list: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
+  const copy = [...list];
+  const [item] = copy.splice(from, 1);
+  copy.splice(to, 0, item);
+  return copy;
+}
+
+const tinyBtn =
+  "border border-border-2 bg-surface px-2 py-[5px] text-[11px] leading-none text-muted-2 hover:border-paper hover:text-paper disabled:opacity-30";
+
 const pubActive = "px-4 py-[9px] border border-paper bg-paper text-ink text-[11px] tracking-[0.12em] uppercase cursor-pointer";
 const pubIdle = "px-4 py-[9px] border border-border-2 bg-surface text-muted-2 text-[11px] tracking-[0.12em] uppercase cursor-pointer";
 
@@ -67,10 +81,18 @@ export default function AlbumManager({
   photos,
 }: {
   album: AlbumRow;
-  photos: (PhotoVM & { isCover: boolean })[];
+  photos: AdminPhoto[];
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(album.title);
+  const [dateLabel, setDateLabel] = useState(album.date_label);
+  // Ordre local (mis à jour tout de suite, puis enregistré en base).
+  const [order, setOrder] = useState<AdminPhoto[]>(photos);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [orderError, setOrderError] = useState(false);
+
+  useEffect(() => setOrder(photos), [photos]); // eslint-disable-line react-hooks/set-state-in-effect
   const [pending, startTransition] = useTransition();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -84,6 +106,31 @@ export default function AlbumManager({
         router.refresh();
       });
     }
+  };
+
+  const commitDateLabel = () => {
+    const v = dateLabel.trim();
+    if (!v) { setDateLabel(album.date_label); return; }
+    if (v !== album.date_label) {
+      startTransition(async () => { await updateAlbumFieldAction(album.id, { dateLabel: v }); router.refresh(); });
+    }
+  };
+
+  const applyOrder = (next: AdminPhoto[]) => {
+    const previous = order;
+    if (next === previous) return;
+    setOrder(next);
+    setOrderError(false);
+    startTransition(async () => {
+      const res = await reorderPhotosAction(album.id, next.map((p) => p.id));
+      if (!res.ok) { setOrder(previous); setOrderError(true); }
+      router.refresh();
+    });
+  };
+
+  const saveCaption = (photoId: string, value: string, original: string) => {
+    if (value.trim() === original) return;
+    startTransition(async () => { await updatePhotoCaptionAction(album.id, photoId, value); router.refresh(); });
   };
 
   const setCategory = (category: string) => startTransition(async () => { await updateAlbumFieldAction(album.id, { category }); router.refresh(); });
@@ -104,6 +151,19 @@ export default function AlbumManager({
           style={{ fontSize: "clamp(1.7rem,5vw,2.8rem)", letterSpacing: "-0.02em" }}
         />
         <div className="mt-5 flex flex-wrap items-center gap-[18px]">
+          <div>
+            <label className="mb-1.5 block text-[10px] tracking-[0.16em] uppercase text-muted">Date affichée</label>
+            <input
+              type="text"
+              value={dateLabel}
+              maxLength={60}
+              onChange={(e) => setDateLabel(e.target.value)}
+              onBlur={commitDateLabel}
+              onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+              placeholder="Juin 2026"
+              className="w-[150px] border border-border-2 bg-surface p-[9px_12px] text-[16px] outline-none"
+            />
+          </div>
           <div>
             <label className="mb-1.5 block text-[10px] tracking-[0.16em] uppercase text-muted">Catégorie</label>
             <select
@@ -180,36 +240,82 @@ export default function AlbumManager({
         )}
       </section>
 
-      {photos.length > 0 ? (
-        <div style={{ columnWidth: "clamp(160px,44vw,260px)", columnGap: "clamp(8px,2vw,14px)", paddingBottom: 72 }}>
-          {photos.map((p, idx) => (
-            <div key={p.id} className="mb-[clamp(10px,2vw,14px)]" style={{ breakInside: "avoid" }}>
+      {order.length > 0 ? (
+        <>
+          <p className="mb-3 text-[12px] text-muted">
+            Glissez-déposez les photos pour changer leur ordre (ou utilisez les flèches ◀ ▶ sur téléphone).
+            Cliquez sur une légende pour la modifier.
+          </p>
+          {orderError && (
+            <p className="mb-3 text-[13px] text-danger">L&rsquo;ordre n&rsquo;a pas pu être enregistré. Rechargez la page et réessayez.</p>
+          )}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(170px,44vw),1fr))] gap-[clamp(10px,2vw,14px)] pb-[72px]">
+            {order.map((p, idx) => (
               <div
-                onClick={() => setLightboxIndex(idx)}
-                className="relative min-h-[120px] w-full cursor-zoom-in overflow-hidden bg-cover bg-center"
-                style={{ aspectRatio: p.aspect, backgroundColor: p.bg, backgroundImage: p.bgImage }}
+                key={p.id}
+                draggable
+                onDragStart={(e) => { setDragIndex(idx); e.dataTransfer.effectAllowed = "move"; }}
+                onDragOver={(e) => { e.preventDefault(); if (overIndex !== idx) setOverIndex(idx); }}
+                onDragLeave={() => setOverIndex((o) => (o === idx ? null : o))}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragIndex !== null) applyOrder(moveItem(order, dragIndex, idx));
+                  setDragIndex(null);
+                  setOverIndex(null);
+                }}
+                onDragEnd={() => { setDragIndex(null); setOverIndex(null); }}
+                className="flex flex-col"
+                style={{
+                  opacity: dragIndex === idx ? 0.4 : 1,
+                  outline: overIndex === idx && dragIndex !== idx ? "2px solid #B05E3B" : "none",
+                  outlineOffset: 2,
+                }}
               >
-                {p.isCover && (
-                  <span className="absolute top-2 left-2 bg-rust px-2 py-1 text-[9px] tracking-[0.14em] uppercase text-surface-3">Couverture</span>
-                )}
-              </div>
-              <div className="flex gap-3.5 pt-[7px] px-0.5">
-                <button
-                  onClick={() => startTransition(async () => { await setCoverAction(album.id, p.id); router.refresh(); })}
-                  className="border-none bg-transparent p-0 text-[10px] tracking-[0.12em] uppercase text-muted hover:text-rust"
+                <div
+                  onClick={() => setLightboxIndex(idx)}
+                  className="relative aspect-[4/5] w-full cursor-grab overflow-hidden bg-cover bg-center active:cursor-grabbing"
+                  style={{ backgroundColor: p.bg, backgroundImage: p.bgImage }}
                 >
-                  Définir comme couverture
-                </button>
-                <button
-                  onClick={() => { if (confirm("Supprimer cette photo ?")) startTransition(async () => { await deletePhotoAction(album.id, p.id); router.refresh(); }); }}
-                  className="border-none bg-transparent p-0 text-[10px] tracking-[0.12em] uppercase text-muted hover:text-danger"
-                >
-                  Supprimer
-                </button>
+                  <span className="absolute top-2 right-2 bg-ink/80 px-1.5 py-[2px] text-[10px] text-muted-2">{idx + 1}</span>
+                  {p.isCover && (
+                    <span className="absolute top-2 left-2 bg-rust px-2 py-1 text-[9px] tracking-[0.14em] uppercase text-surface-3">Couverture</span>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  defaultValue={p.caption}
+                  key={`${p.id}-${p.caption}`}
+                  maxLength={200}
+                  placeholder="Légende"
+                  aria-label="Légende de la photo"
+                  onBlur={(e) => saveCaption(p.id, e.target.value, p.caption)}
+                  onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                  className="mt-[6px] w-full border border-transparent bg-transparent px-1 py-[3px] text-[13px] text-muted-2 outline-none hover:border-border-2 focus:border-border-2 focus:bg-surface"
+                />
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-0.5 pt-[5px]">
+                  <div className="flex gap-1">
+                    <button type="button" aria-label="Déplacer avant" disabled={idx === 0} onClick={() => applyOrder(moveItem(order, idx, idx - 1))} className={tinyBtn}>◀</button>
+                    <button type="button" aria-label="Déplacer après" disabled={idx === order.length - 1} onClick={() => applyOrder(moveItem(order, idx, idx + 1))} className={tinyBtn}>▶</button>
+                  </div>
+                  {!p.isCover && (
+                    <button
+                      onClick={() => startTransition(async () => { await setCoverAction(album.id, p.id); router.refresh(); })}
+                      className="border-none bg-transparent p-0 text-[10px] tracking-[0.12em] uppercase text-muted hover:text-rust"
+                    >
+                      Couverture
+                    </button>
+                  )}
+                  <button
+                    onClick={() => { if (confirm("Supprimer cette photo ?")) startTransition(async () => { await deletePhotoAction(album.id, p.id); router.refresh(); }); }}
+                    className="border-none bg-transparent p-0 text-[10px] tracking-[0.12em] uppercase text-muted hover:text-danger"
+                  >
+                    Supprimer
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </>
       ) : (
         <p className="p-[8px_0_80px] text-[15px] text-muted">
           Aucune image pour le moment — importez des photos ou ajoutez un emplacement vide pour commencer.
@@ -218,10 +324,10 @@ export default function AlbumManager({
 
       {lightboxIndex !== null && (
         <Lightbox
-          photos={photos}
+          photos={order}
           index={lightboxIndex}
           onClose={() => setLightboxIndex(null)}
-          onStep={(delta) => setLightboxIndex((i) => (i === null ? i : (i + delta + photos.length) % photos.length))}
+          onStep={(delta) => setLightboxIndex((i) => (i === null ? i : (i + delta + order.length) % order.length))}
         />
       )}
       {pending && <span className="sr-only">Enregistrement…</span>}

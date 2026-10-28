@@ -98,10 +98,10 @@ export async function createAlbum(input: {
 
 export async function updateAlbum(
   id: string,
-  patch: Partial<Pick<AlbumRow, "title" | "category" | "visibility" | "client_email">>
+  patch: Partial<Pick<AlbumRow, "title" | "date_label" | "category" | "visibility" | "client_email">>
 ): Promise<void> {
   // Liste blanche : seuls ces noms de colonnes peuvent finir dans la requête.
-  const allowed = ["title", "category", "visibility", "client_email"];
+  const allowed = ["title", "date_label", "category", "visibility", "client_email"];
   const fields = Object.keys(patch).filter((f) => allowed.includes(f));
   if (!fields.length) return;
   const setClause = fields.map((f, i) => `${f} = $${i + 1}`).join(", ");
@@ -124,8 +124,9 @@ export async function addPhoto(
   albumId: string,
   input: { src?: string | null; width: number; height: number; tone: string; caption: string }
 ): Promise<PhotoRow> {
+  // Nouvelle photo = à la fin de l'album (MAX+1 reste juste après des suppressions).
   const countRow = await queryOne<{ c: string }>(
-    "SELECT COUNT(*) as c FROM photos WHERE album_id = $1",
+    "SELECT COALESCE(MAX(sort_order) + 1, 0) as c FROM photos WHERE album_id = $1",
     [albumId]
   );
   const row: PhotoRow = {
@@ -144,6 +145,20 @@ export async function addPhoto(
     [row.id, row.album_id, row.src, row.width, row.height, row.tone, row.caption, row.sort_order]
   );
   return row;
+}
+
+/** Range les photos dans l'ordre donné (liste complète des identifiants de l'album). */
+export async function reorderPhotos(albumId: string, orderedIds: string[]): Promise<void> {
+  await exec(
+    `UPDATE photos AS p SET sort_order = o.pos - 1
+     FROM unnest($2::text[]) WITH ORDINALITY AS o(id, pos)
+     WHERE p.id = o.id AND p.album_id = $1`,
+    [albumId, orderedIds]
+  );
+}
+
+export async function updatePhotoCaption(albumId: string, photoId: string, caption: string): Promise<void> {
+  await exec("UPDATE photos SET caption = $1 WHERE id = $2 AND album_id = $3", [caption, photoId, albumId]);
 }
 
 export async function deletePhoto(photoId: string): Promise<PhotoRow | undefined> {

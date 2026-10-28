@@ -44,6 +44,9 @@ export default async function AdminAlbumsPage() {
         <Link href="/admin/quotes" className="border border-border bg-surface-3 px-[15px] py-[9px] text-[11px] tracking-[0.14em] uppercase text-muted-2 hover:border-paper hover:text-paper">
           Devis
         </Link>
+        <Link href="/admin/content" className="border border-border bg-surface-3 px-[15px] py-[9px] text-[11px] tracking-[0.14em] uppercase text-muted-2 hover:border-paper hover:text-paper">
+          Contenu du site
+        </Link>
       </div>
 
       <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-[clamp(12px,3vw,20px)] pb-[72px]">

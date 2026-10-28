@@ -17,6 +17,22 @@ export const ALLOWED_IMAGE_TYPES: Record<string, string> = {
 };
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 Mo par photo
 
+/** Vérifie le type et la taille annoncés d'une image avant de préparer l'envoi. */
+export function checkImageFile(file: { name: string; type: string; size: number }): { ext: string } | { error: string } {
+  const ext = ALLOWED_IMAGE_TYPES[file.type];
+  if (!ext) return { error: `« ${file.name} » : format non pris en charge (JPEG, PNG, WebP, AVIF ou GIF).` };
+  if (!(file.size > 0) || file.size > MAX_UPLOAD_BYTES) {
+    return { error: `« ${file.name} » dépasse ${MAX_UPLOAD_BYTES / 1024 / 1024} Mo.` };
+  }
+  return { ext };
+}
+
+/** Vrai si `key` est un nom généré par nous (`<prefix><uuid>.<ext>`). */
+export function isGeneratedKey(key: string, prefix: string): boolean {
+  if (typeof key !== "string" || !key.startsWith(prefix)) return false;
+  return /^[0-9a-f-]{36}\.(jpg|png|webp|avif|gif)$/.test(key.slice(prefix.length));
+}
+
 function env(name: string): string {
   const v = process.env[name];
   if (!v) {
@@ -75,8 +91,10 @@ export async function createSignedUploadUrl(key: string): Promise<string> {
 
 /** Vérifie qu'un fichier a bien été envoyé à `key`. */
 export async function objectExists(key: string): Promise<boolean> {
+  // On ne demande que le premier octet, et on lit entièrement la réponse
+  // (annuler le flux bloque la requête dans Next.js).
   const res = await fetch(publicUrlFor(key), { headers: { Range: "bytes=0-0" }, cache: "no-store" });
-  await res.body?.cancel();
+  await res.arrayBuffer().catch(() => undefined);
   return res.ok;
 }
 

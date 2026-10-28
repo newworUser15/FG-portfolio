@@ -106,6 +106,14 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   ts BIGINT NOT NULL
 );
 
+-- Contenu modifiable du site (textes, tarifs, coordonnées, images fixes),
+-- géré depuis Admin > Contenu du site.
+CREATE TABLE IF NOT EXISTS site_content (
+  key TEXT PRIMARY KEY,
+  value JSONB NOT NULL,
+  updated_at BIGINT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_photos_album ON photos(album_id);
 CREATE INDEX IF NOT EXISTS idx_appointments_client ON appointments(client_email);
 CREATE INDEX IF NOT EXISTS idx_appointments_date_slot ON appointments(date, slot);
@@ -132,7 +140,7 @@ ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE quotes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE quote_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE login_attempts ENABLE ROW LEVEL SECURITY;
-
+ALTER TABLE site_content ENABLE ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------------
 --  2. STOCKAGE DES PHOTOS

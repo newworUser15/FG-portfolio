@@ -5,6 +5,7 @@ import { useUi } from "@/components/ui/UiProvider";
 import Marquee from "@/components/Marquee";
 import Lightbox from "@/components/Lightbox";
 import type { PhotoVM } from "@/lib/photo-view";
+import type { SiteContent } from "@/lib/site-content";
 
 export type GenreData = {
   category: string;
@@ -27,7 +28,7 @@ function CrossfadeReel({ reel }: { reel: (PhotoVM & { delay: string })[] }) {
   );
 }
 
-export default function PortfolioHome({ genres }: { genres: GenreData[] }) {
+export default function PortfolioHome({ genres, images }: { genres: GenreData[]; images: SiteContent["images"] }) {
   const { openInfo } = useUi();
   const [galleryModal, setGalleryModal] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ photos: PhotoVM[]; index: number } | null>(null);
@@ -42,7 +43,7 @@ export default function PortfolioHome({ genres }: { genres: GenreData[] }) {
           <div
             onClick={() => openInfo("about")}
             className="fgs-tile fgs-pos-bottom fgs-scrim-bottom"
-            style={{ backgroundColor: "#0c0b0a", backgroundImage: "url('https://picsum.photos/seed/fgsabout84/700/900')", backgroundPosition: "center 38%" }}
+            style={{ backgroundColor: "#0c0b0a", backgroundImage: `url("${images.aboutTile}")`, backgroundPosition: "center 38%" }}
           >
             <div className="fgs-label flex-col items-center gap-1 text-center">
               <span style={{ fontWeight: 300, letterSpacing: "0.22em", fontSize: "clamp(15px,2.2vw,26px)" }}>FLORIAN GITTON</span>
@@ -77,14 +78,14 @@ export default function PortfolioHome({ genres }: { genres: GenreData[] }) {
           <div
             onClick={() => openInfo("services")}
             className="fgs-tile fgs-t-services fgs-pos-top fgs-scrim-top"
-            style={{ backgroundColor: "#201d18", backgroundImage: "url('https://picsum.photos/seed/fgs210/700/900')" }}
+            style={{ backgroundColor: "#201d18", backgroundImage: `url("${images.servicesTile}")` }}
           >
             <div className="fgs-label">Services</div>
           </div>
           <div
             onClick={() => openInfo("contact")}
             className="fgs-tile fgs-t-contact fgs-pos-bottom fgs-scrim-bottom"
-            style={{ backgroundColor: "#201d18", backgroundImage: "url('https://picsum.photos/seed/fgs311/700/900')" }}
+            style={{ backgroundColor: "#201d18", backgroundImage: `url("${images.contactTile}")` }}
           >
             <div className="fgs-label">Contact</div>
           </div>

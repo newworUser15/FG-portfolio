@@ -8,7 +8,8 @@ import {
   createAppointment,
   isSlotTaken,
 } from "../data/appointments";
-import { SERVICES, SLOTS } from "../constants";
+import { SLOTS } from "../constants";
+import { getSiteContent } from "../data/site-content";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS_AHEAD = 365;
@@ -67,7 +68,7 @@ export async function createBookingAction(
   if (!(SLOTS as readonly string[]).includes(slot)) {
     return { error: "Créneau invalide." };
   }
-  if (!(SERVICES as readonly string[]).includes(service)) {
+  if (!(await getSiteContent()).bookingServices.includes(service)) {
     return { error: "Prestation invalide." };
   }
   if (await isSlotTaken(date, slot)) {

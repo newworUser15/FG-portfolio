@@ -2,6 +2,7 @@ import { listPublicAlbums, photosForAlbum } from "@/lib/data/albums";
 import { decoratePhotos, stockReel, type PhotoVM } from "@/lib/photo-view";
 import PortfolioHome, { type GenreData } from "@/components/portfolio/PortfolioHome";
 import { catFR } from "@/lib/format";
+import { getSiteContent } from "@/lib/data/site-content";
 
 // Cette page lit la base de données. Sans ceci, Next.js tente de la
 // pré-générer en HTML statique PENDANT le build (avant que la base ne soit
@@ -13,7 +14,7 @@ const STOCK_SEED: Record<string, number> = { Portraits: 64, Landscapes: 683, Wed
 const CATEGORIES = ["Portraits", "Landscapes", "Weddings", "Street"] as const;
 
 export default async function Home() {
-  const albums = await listPublicAlbums();
+  const [albums, content] = await Promise.all([listPublicAlbums(), getSiteContent()]);
 
   const genres: GenreData[] = await Promise.all(
     CATEGORIES.map(async (cat) => {
@@ -31,5 +32,5 @@ export default async function Home() {
     })
   );
 
-  return <PortfolioHome genres={genres} />;
+  return <PortfolioHome genres={genres} images={content.images} />;
 }

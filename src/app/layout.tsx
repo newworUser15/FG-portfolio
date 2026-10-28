@@ -6,6 +6,7 @@ import GlobalOverlays from "@/components/ui/GlobalOverlays";
 import InstallPrompt from "@/components/ui/InstallPrompt";
 import CookieConsent from "@/components/ui/CookieConsent";
 import { getSession } from "@/lib/auth/server";
+import { getSiteContent } from "@/lib/data/site-content";
 
 export const metadata: Metadata = {
   title: "Florian Gitton — Autour d'un cliché",
@@ -30,7 +31,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const user = await getSession();
+  const [user, content] = await Promise.all([getSession(), getSiteContent()]);
 
   return (
     <html lang="fr" className="h-full">
@@ -42,7 +43,7 @@ export default async function RootLayout({
               {children}
             </div>
           </div>
-          <GlobalOverlays user={user} />
+          <GlobalOverlays user={user} content={content} />
           <InstallPrompt />
           <CookieConsent />
         </UiProvider>
