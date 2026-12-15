@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { supabaseSecretKey } from "@/lib/storage/supabase";
 
 // Page de diagnostic : /api/health
 // Indique ce qui manque pour que le site fonctionne, SANS afficher aucun
 // secret (seulement "présent / absent" et des codes d'erreur).
 export const dynamic = "force-dynamic";
 
-const REQUIRED_ENV = ["SESSION_SECRET", "DATABASE_URL", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] as const;
+const REQUIRED_ENV = ["SESSION_SECRET", "DATABASE_URL", "SUPABASE_URL"] as const;
 const TABLES = [
   "users", "albums", "photos", "favorites", "appointments", "message_threads",
   "messages", "quotes", "quote_items", "login_attempts", "site_content",
@@ -30,7 +31,8 @@ function explainDbError(err: unknown): string {
 }
 
 export async function GET() {
-  const env = Object.fromEntries(REQUIRED_ENV.map((k) => [k, process.env[k] ? "présent" : "ABSENT"]));
+  const env: Record<string, string> = Object.fromEntries(REQUIRED_ENV.map((k) => [k, process.env[k] ? "présent" : "ABSENT"]));
+  env["SUPABASE_SECRET_KEY"] = supabaseSecretKey() ? "présent" : "ABSENT";
 
   let database = "ok";
   let missingTables: string[] = [];
@@ -45,11 +47,11 @@ export async function GET() {
   }
 
   let storage = "non vérifié";
-  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (process.env.SUPABASE_URL && supabaseSecretKey()) {
     try {
       const base = process.env.SUPABASE_URL.replace(/\/+$/, "");
       const bucket = process.env.SUPABASE_BUCKET || "photos";
-      const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const key = supabaseSecretKey()!;
       const res = await fetch(`${base}/storage/v1/bucket/${bucket}`, {
         headers: { Authorization: `Bearer ${key}`, apikey: key },
         cache: "no-store",
@@ -58,7 +60,7 @@ export async function GET() {
       storage =
         res.ok ? "ok"
         : res.status === 404 || res.status === 400 ? `Bucket « ${bucket} » introuvable : lancez supabase/setup.sql.`
-        : res.status === 401 || res.status === 403 ? "SUPABASE_SERVICE_ROLE_KEY invalide (prenez la clé « service_role »)."
+        : res.status === 401 || res.status === 403 ? "Clé secrète Supabase invalide (SUPABASE_SECRET_KEY : clé « secret » sb_secret_…, ou ancienne clé « service_role »)."
         : `Erreur ${res.status}`;
     } catch {
       storage = "SUPABASE_URL injoignable (vérifiez l'adresse https://xxxx.supabase.co).";

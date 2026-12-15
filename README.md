@@ -26,7 +26,7 @@ devis) et back-office admin.
    pooler »** (port 6543) : c'est votre `DATABASE_URL` (remplacez
    `[YOUR-PASSWORD]`).
 3. **Project Settings → API** : copiez l'URL du projet (`SUPABASE_URL`) et
-   la clé **service_role** (`SUPABASE_SERVICE_ROLE_KEY`). Cette clé est
+   la clé secrète (`SUPABASE_SECRET_KEY`, ou l’ancienne clé service_role sous le nom `SUPABASE_SERVICE_ROLE_KEY`). Cette clé est
    secrète : ne la mettez jamais dans le code ni sur GitHub.
 
 ## 2. Lancer en local
@@ -52,7 +52,7 @@ npm run dev
 2. Sur <https://vercel.com>, **Add New → Project**, importez le dépôt
    GitHub. Vercel détecte Next.js tout seul.
 3. **Settings → Environment Variables** : ajoutez `SESSION_SECRET`,
-   `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et
+   `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` et
    `SUPABASE_BUCKET` (mêmes valeurs qu'en local, sauf `SESSION_SECRET` : en
    production, générez-en un nouveau).
 4. **Deploy**. Ensuite, chaque `git push` sur la branche principale

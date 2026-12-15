@@ -49,8 +49,20 @@ export function bucketName(): string {
   return process.env.SUPABASE_BUCKET || "photos";
 }
 
+/**
+ * Clé secrète Supabase : nouveau nom `SUPABASE_SECRET_KEY` (clés « sb_secret_… »,
+ * ajouté par l'intégration Supabase de Vercel) ou ancien nom
+ * `SUPABASE_SERVICE_ROLE_KEY` (clé « service_role »). Les deux marchent.
+ */
+export function supabaseSecretKey(): string | undefined {
+  return process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || undefined;
+}
+
 function authHeaders(): Record<string, string> {
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const key = supabaseSecretKey();
+  if (!key) {
+    throw new Error("SUPABASE_SECRET_KEY n'est pas défini. Ajoutez la clé secrète Supabase dans .env.local et dans Vercel > Settings > Environment Variables.");
+  }
   return { Authorization: `Bearer ${key}`, apikey: key };
 }
 
