@@ -87,6 +87,9 @@ Supabase).
   Les cases Portraits, Mode, Mariage et Documentaire de l'accueil utilisent
   automatiquement les photos des albums publics de la catégorie.
 - **Rendez-vous**, **messages** et **devis**.
+- **Mot de passe** : chaque utilisateur (admin ou client) peut changer le
+  sien dans « Mon compte ». Si Florian oublie le sien, on en redéfinit un
+  dans Supabase > SQL Editor (voir la requête `update public.users …`).
 
 ## Sécurité et fonctionnement
 

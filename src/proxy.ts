@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySession } from "./lib/auth/session";
 
 export const config = {
-  matcher: ["/client/:path*", "/admin/:path*"],
+  matcher: ["/client/:path*", "/admin/:path*", "/account"],
 };
 
 export async function proxy(req: NextRequest) {
@@ -11,7 +11,7 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   const needsAdmin = pathname.startsWith("/admin");
-  const needsClient = pathname.startsWith("/client");
+  const needsClient = pathname.startsWith("/client") || pathname === "/account";
 
   if (needsAdmin && user?.role !== "admin") {
     const url = req.nextUrl.clone();

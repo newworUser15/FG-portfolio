@@ -6,7 +6,7 @@
 // cache : rien de personnel ne reste sur l'appareil après déconnexion.
 const CACHE = "fgs-v2";
 const SHELL = ["/", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
-const PRIVATE_PREFIXES = ["/client", "/admin", "/login", "/register", "/api"];
+const PRIVATE_PREFIXES = ["/client", "/admin", "/account", "/login", "/register", "/api"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();

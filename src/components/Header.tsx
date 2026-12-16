@@ -37,6 +37,7 @@ export default function Header({ user }: { user: SessionUser | null }) {
           <button onClick={() => openInfo("about")} className={navItemStyle}>À propos</button>
           <button onClick={openBooking} className={navItemStyle}>Réserver</button>
           {isClient && <Link href="/client" className={navItemStyle}>Client</Link>}
+          {isClient && <Link href="/account" className={navItemStyle}>Mon compte</Link>}
           {isAdmin && <Link href="/admin" className={navItemStyle}>Admin</Link>}
           {user ? (
             <form action={logoutAction} onSubmit={clearOfflineCache}>
@@ -71,6 +72,7 @@ export default function Header({ user }: { user: SessionUser | null }) {
             <button onClick={() => openInfo("about")} className="border-b border-border py-[14px] text-left text-[15px] tracking-[0.06em]">À propos</button>
             <button onClick={openBooking} className="border-b border-border py-[14px] text-left text-[15px] tracking-[0.06em]">Réserver</button>
             {isClient && <Link href="/client" onClick={closeMenu} className="border-b border-border py-[14px] text-[15px] tracking-[0.06em]">Client</Link>}
+            {isClient && <Link href="/account" onClick={closeMenu} className="border-b border-border py-[14px] text-[15px] tracking-[0.06em]">Mon compte</Link>}
             {isAdmin && <Link href="/admin" onClick={closeMenu} className="border-b border-border py-[14px] text-[15px] tracking-[0.06em]">Admin</Link>}
             {user ? (
               <form action={logoutAction} onSubmit={clearOfflineCache}>

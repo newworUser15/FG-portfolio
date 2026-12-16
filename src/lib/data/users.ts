@@ -46,6 +46,11 @@ export async function createUser(input: {
   return row;
 }
 
+export async function updatePassword(userId: string, password: string): Promise<void> {
+  const hash = await bcrypt.hash(password, 10);
+  await exec("UPDATE users SET password_hash = $1 WHERE id = $2", [hash, userId]);
+}
+
 export async function verifyPassword(user: UserRow, password: string): Promise<boolean> {
   return bcrypt.compare(password, user.password_hash);
 }
