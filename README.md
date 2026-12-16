@@ -82,7 +82,8 @@ Supabase).
 - **Contenu du site** (Admin → Contenu du site) : images des cases
   « À propos », « Services » et « Contact », photo de la fenêtre
   « À propos », texte « À propos », services et tarifs, types de séance
-  proposés à la réservation, e-mail, téléphone, liens Instagram/Facebook.
+  proposés à la réservation, horaires de rendez-vous, jours de fermeture
+  et dates fermées (vacances), e-mail, téléphone, liens Instagram/Facebook.
   Les cases Portraits, Mode, Mariage et Documentaire de l'accueil utilisent
   automatiquement les photos des albums publics de la catégorie.
 - **Rendez-vous**, **messages** et **devis**.

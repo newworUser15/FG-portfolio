@@ -1,4 +1,5 @@
 import { ymd } from "./format";
+import { isClosedDate, type SiteContent } from "./site-content";
 
 export const MONTH_NAMES = [
   "Janvier","Février","Mars","Avril","Mai","Juin",
@@ -17,7 +18,12 @@ export type CalCell =
       hasAppointments: boolean;
     };
 
-export function buildMonth(year: number, month: number, apptCounts: Record<string, number>): CalCell[] {
+export function buildMonth(
+  year: number,
+  month: number,
+  apptCounts: Record<string, number>,
+  booking: SiteContent["booking"]
+): CalCell[] {
   const firstDow = (new Date(year, month, 1).getDay() + 6) % 7; // Mon = 0
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const todayIso = ymd(new Date());
@@ -27,8 +33,7 @@ export function buildMonth(year: number, month: number, apptCounts: Record<strin
     const iso =
       year + "-" + String(month + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
     const past = iso < todayIso;
-    const dow = new Date(year, month, d).getDay();
-    const closed = dow === 0; // Sundays closed
+    const closed = isClosedDate(iso, booking);
     cells.push({
       blank: false,
       iso,

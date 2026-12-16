@@ -8,8 +8,8 @@ import {
   createAppointment,
   isSlotTaken,
 } from "../data/appointments";
-import { SLOTS } from "../constants";
 import { getSiteContent } from "../data/site-content";
+import { WEEKDAY_LABELS, isClosedDate, type SiteContent } from "../site-content";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS_AHEAD = 365;
@@ -20,13 +20,14 @@ function todayInParis(): string {
 }
 
 /** Vérifie qu'une date "AAAA-MM-JJ" est réservable : réelle, pas passée, pas un dimanche, < 1 an. */
-function bookableDateError(date: string): string | null {
+function bookableDateError(date: string, booking: SiteContent["booking"]): string | null {
   if (!DATE_RE.test(date)) return "Date invalide.";
   const [y, m, d] = date.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return "Date invalide.";
   if (date < todayInParis()) return "Cette date est déjà passée.";
-  if (dt.getUTCDay() === 0) return "Le studio est fermé le dimanche.";
+  if (booking.closedWeekdays.includes(dt.getUTCDay())) return `Le studio est fermé le ${WEEKDAY_LABELS[dt.getUTCDay()].toLowerCase()}.`;
+  if (booking.closedDates.includes(date)) return "Le studio est fermé ce jour-là. Choisissez une autre date.";
   const max = new Date(Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   if (date > max) return "Les réservations sont ouvertes sur un an maximum.";
   return null;
@@ -41,7 +42,9 @@ export async function getSlotsForDateAction(
   date: string
 ): Promise<{ slot: string; taken: boolean }[]> {
   if (!DATE_RE.test(String(date))) return [];
-  return Promise.all(SLOTS.map(async (slot) => ({ slot, taken: await isSlotTaken(date, slot) })));
+  const { booking } = await getSiteContent();
+  if (isClosedDate(date, booking)) return [];
+  return Promise.all(booking.slots.map(async (slot) => ({ slot, taken: await isSlotTaken(date, slot) })));
 }
 
 export type BookingState = { error?: string; success?: string } | null;
@@ -63,12 +66,13 @@ export async function createBookingAction(
   if (!date || !slot) {
     return { error: "Choisissez d’abord une date et une heure." };
   }
-  const dateError = bookableDateError(date);
+  const content = await getSiteContent();
+  const dateError = bookableDateError(date, content.booking);
   if (dateError) return { error: dateError };
-  if (!(SLOTS as readonly string[]).includes(slot)) {
+  if (!content.booking.slots.includes(slot)) {
     return { error: "Créneau invalide." };
   }
-  if (!(await getSiteContent()).bookingServices.includes(service)) {
+  if (!content.bookingServices.includes(service)) {
     return { error: "Prestation invalide." };
   }
   if (await isSlotTaken(date, slot)) {

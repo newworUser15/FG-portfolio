@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import {
   createSiteImageUploadAction, resetSiteImageAction, saveSiteTextsAction, setSiteImageAction,
 } from "@/lib/actions/site-content";
-import { SITE_IMAGE_SLOTS, type SiteContent, type SiteImageSlot } from "@/lib/site-content";
+import {
+  SITE_IMAGE_SLOTS, WEEKDAY_LABELS, isValidIsoDate, normalizeTime,
+  type SiteContent, type SiteImageSlot,
+} from "@/lib/site-content";
 
 const label = "mb-[7px] block text-[11px] tracking-[0.16em] uppercase text-muted";
 const sectionTitle = "m-0 mb-4 text-[12px] font-normal tracking-[0.22em] uppercase";
@@ -98,6 +101,37 @@ export default function SiteContentEditor({
   const [services, setServices] = useState(initial.services);
   const [bookingServices, setBookingServices] = useState(initial.bookingServices);
   const [contact, setContact] = useState(initial.contact);
+  const [booking, setBooking] = useState(initial.booking);
+  const [newSlot, setNewSlot] = useState("");
+  const [newClosedDate, setNewClosedDate] = useState("");
+  const [bookingError, setBookingError] = useState<string | null>(null);
+
+  const addSlot = () => {
+    const t = normalizeTime(newSlot);
+    if (!t) return setBookingError("Heure invalide (ex. 14:30).");
+    if (booking.slots.includes(t)) return setBookingError("Cet horaire existe déjà.");
+    setBooking((b) => ({ ...b, slots: [...b.slots, t].sort() }));
+    setNewSlot("");
+    setBookingError(null);
+  };
+  const toggleWeekday = (day: number) => {
+    const closed = booking.closedWeekdays.includes(day);
+    if (!closed && booking.closedWeekdays.length >= 6) return setBookingError("Gardez au moins un jour ouvert.");
+    setBooking((b) => ({
+      ...b,
+      closedWeekdays: closed ? b.closedWeekdays.filter((d) => d !== day) : [...b.closedWeekdays, day].sort(),
+    }));
+    setBookingError(null);
+  };
+  const addClosedDate = () => {
+    if (!isValidIsoDate(newClosedDate)) return setBookingError("Choisissez une date.");
+    if (!booking.closedDates.includes(newClosedDate)) {
+      setBooking((b) => ({ ...b, closedDates: [...b.closedDates, newClosedDate].sort() }));
+    }
+    setNewClosedDate("");
+    setBookingError(null);
+  };
+  const todayIso = new Date().toISOString().slice(0, 10);
   const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null);
   const [saving, startSaving] = useTransition();
 
@@ -115,7 +149,7 @@ export default function SiteContentEditor({
   const save = () =>
     startSaving(async () => {
       setStatus(null);
-      const res = await saveSiteTextsAction({ aboutText, services, bookingServices, contact });
+      const res = await saveSiteTextsAction({ aboutText, services, bookingServices, booking, contact });
       if (!res.ok || !res.content) {
         setStatus({ ok: false, msg: res.error ?? "Erreur lors de l'enregistrement." });
         return;
@@ -125,6 +159,7 @@ export default function SiteContentEditor({
       setServices(res.content.services);
       setBookingServices(res.content.bookingServices);
       setContact(res.content.contact);
+      setBooking(res.content.booking);
       setStatus({ ok: true, msg: "Modifications enregistrées et publiées sur le site." });
       router.refresh();
     });
@@ -231,6 +266,107 @@ export default function SiteContentEditor({
         )}
       </section>
 
+      {/* --- Horaires et jours d'ouverture --- */}
+      <section>
+        <h2 className={sectionTitle}>Rendez-vous : horaires et jours d&rsquo;ouverture</h2>
+
+        <label className={label}>Horaires proposés aux clients</label>
+        <div className="mb-3 flex flex-wrap gap-2">
+          {booking.slots.map((t) => (
+            <span key={t} className="inline-flex items-center gap-2 border border-border-2 bg-surface px-3 py-[7px] text-[14px]">
+              {t}
+              <button
+                type="button"
+                aria-label={`Retirer ${t}`}
+                disabled={booking.slots.length <= 1}
+                onClick={() => setBooking((b) => ({ ...b, slots: b.slots.filter((x) => x !== t) }))}
+                className="text-muted hover:text-danger disabled:opacity-30"
+              >
+                ✕
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className="mb-6 flex flex-wrap gap-2">
+          <input
+            type="time"
+            step={300}
+            value={newSlot}
+            onChange={(e) => setNewSlot(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSlot(); } }}
+            aria-label="Nouvel horaire"
+            className="fgs-input"
+            style={{ width: 150 }}
+          />
+          <button type="button" onClick={addSlot} className={smallBtn}>+ Ajouter l&rsquo;horaire</button>
+        </div>
+
+        <label className={label}>Jours d&rsquo;ouverture (cliquez sur un jour pour l&rsquo;ouvrir ou le fermer)</label>
+        <div className="mb-6 flex flex-wrap gap-2">
+          {[1, 2, 3, 4, 5, 6, 0].map((day) => {
+            const open = !booking.closedWeekdays.includes(day);
+            return (
+              <button
+                key={day}
+                type="button"
+                aria-pressed={open}
+                onClick={() => toggleWeekday(day)}
+                className="px-3 py-[8px] text-[12px] tracking-[0.04em]"
+                style={{
+                  border: `1px solid ${open ? "#F2EEE6" : "#38342D"}`,
+                  background: open ? "#F2EEE6" : "transparent",
+                  color: open ? "#0F0E0C" : "#6E6A60",
+                  textDecoration: open ? "none" : "line-through",
+                }}
+              >
+                {WEEKDAY_LABELS[day]}
+              </button>
+            );
+          })}
+        </div>
+
+        <label className={label}>Dates fermées (vacances, jours fériés…)</label>
+        {booking.closedDates.length > 0 ? (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {booking.closedDates.map((d) => (
+              <span
+                key={d}
+                className="inline-flex items-center gap-2 border border-border-2 bg-surface px-3 py-[7px] text-[13px]"
+                style={{ opacity: d < todayIso ? 0.5 : 1 }}
+              >
+                {new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+                <button
+                  type="button"
+                  aria-label="Retirer cette date"
+                  onClick={() => setBooking((b) => ({ ...b, closedDates: b.closedDates.filter((x) => x !== d) }))}
+                  className="text-muted hover:text-danger"
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="mb-3 text-[13px] text-muted">Aucune date fermée.</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="date"
+            min={todayIso}
+            value={newClosedDate}
+            onChange={(e) => setNewClosedDate(e.target.value)}
+            aria-label="Date à fermer"
+            className="fgs-input"
+            style={{ width: 190 }}
+          />
+          <button type="button" onClick={addClosedDate} className={smallBtn}>+ Fermer cette date</button>
+        </div>
+        {bookingError && <p className="mt-2 text-[13px] text-danger">{bookingError}</p>}
+        <p className="mt-3 text-[12px] text-muted">
+          Les rendez-vous déjà pris ne sont pas annulés si vous retirez un horaire ou fermez une date.
+        </p>
+      </section>
+
       {/* --- Contact --- */}
       <section>
         <h2 className={sectionTitle}>Coordonnées</h2>
@@ -274,7 +410,7 @@ export default function SiteContentEditor({
       >
         <div className="mx-auto flex max-w-[880px] flex-wrap items-center justify-between gap-3">
           <span className={`text-[13px] ${status ? (status.ok ? "text-success" : "text-danger") : "text-muted"}`}>
-            {status?.msg ?? "Les textes ne sont publiés qu’après « Enregistrer »."}
+            {status?.msg ?? "Textes, tarifs et rendez-vous : publiés après « Enregistrer »."}
           </span>
           <button type="button" onClick={save} disabled={saving} className="bg-paper px-6 py-[12px] text-[11px] tracking-[0.18em] uppercase text-ink hover:bg-rust disabled:opacity-60">
             {saving ? "Enregistrement…" : "Enregistrer"}

@@ -10,7 +10,7 @@ export default function GlobalOverlays({ user, content }: { user: SessionUser | 
   return (
     <>
       <InfoModals content={content} />
-      <BookingModal user={user} services={content.bookingServices} />
+      <BookingModal user={user} services={content.bookingServices} booking={content.booking} />
       <Toast />
     </>
   );

@@ -11,8 +11,17 @@ import {
   type BookingState,
 } from "@/lib/actions/booking";
 import type { SessionUser } from "@/lib/auth/session";
+import type { SiteContent } from "@/lib/site-content";
 
-export default function BookingModal({ user, services }: { user: SessionUser | null; services: string[] }) {
+export default function BookingModal({
+  user,
+  services,
+  booking,
+}: {
+  user: SessionUser | null;
+  services: string[];
+  booking: SiteContent["booking"];
+}) {
   const { bookingOpen, closeBooking, showToast } = useUi();
   const today = new Date();
   const [calY, setCalY] = useState(today.getFullYear());
@@ -66,7 +75,7 @@ export default function BookingModal({ user, services }: { user: SessionUser | n
     }
   }, [state, showToast, closeBooking]);
 
-  const cells = useMemo(() => buildMonth(calY, calM, counts), [calY, calM, counts]);
+  const cells = useMemo(() => buildMonth(calY, calM, counts, booking), [calY, calM, counts, booking]);
 
   if (!bookingOpen) return null;
 
