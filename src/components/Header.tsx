@@ -25,7 +25,7 @@ export default function Header({ user }: { user: SessionUser | null }) {
       <header className="sticky top-0 z-50 flex items-center justify-between gap-3 border-b border-border bg-ink/[0.82] px-4 py-[13px] backdrop-blur-md">
         <Link href="/" className="flex flex-none min-w-0 items-baseline gap-[9px]">
           <span className="whitespace-nowrap text-[clamp(12px,3.4vw,15px)] font-semibold tracking-[0.24em]">
-            FLORIAN GITTON
+            FG-Studio
           </span>
           <span className="fgs-tagline hidden whitespace-nowrap text-[9px] tracking-[0.3em] text-muted">
             AUTOUR D&apos;UN CLICHÉ
