@@ -8,6 +8,29 @@ import type { SessionUser } from "@/lib/auth/session";
 const navItemStyle =
   "cursor-pointer whitespace-nowrap flex items-center px-2 py-3 text-[#ADA79B] hover:text-paper transition-colors";
 
+/**
+ * Le « o » de « Studio » dessiné comme un appareil photo : l'objectif fait
+ * le « o ». Même couleur que le texte (currentColor), taille liée à la police.
+ */
+function CameraO() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinejoin="round"
+      style={{ display: "inline-block", width: "1.2em", height: "1em", verticalAlign: "-0.12em", marginLeft: "0.1em" }}
+    >
+      <path d="M8 5.5 9.6 2.8h4.8L16 5.5" />
+      <rect x="1.6" y="5.5" width="20.8" height="12.9" rx="2.6" />
+      <circle cx="12" cy="12" r="3.9" />
+      <circle cx="18.6" cy="8.6" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 // Vide le cache du service worker à la déconnexion (sécurité sur appareil partagé).
 function clearOfflineCache() {
   try {
@@ -25,7 +48,11 @@ export default function Header({ user }: { user: SessionUser | null }) {
       <header className="sticky top-0 z-50 flex items-center justify-between gap-3 border-b border-border bg-ink/[0.82] px-4 py-[13px] backdrop-blur-md">
         <Link href="/" className="flex flex-none min-w-0 items-baseline gap-[9px]">
           <span className="whitespace-nowrap text-[clamp(12px,3.4vw,15px)] font-semibold tracking-[0.24em]">
-            FG-Studio
+            <span className="sr-only">FG-Studio</span>
+            <span aria-hidden="true">
+              FG-Studi
+              <CameraO />
+            </span>
           </span>
           <span className="fgs-tagline hidden whitespace-nowrap text-[9px] tracking-[0.3em] text-muted">
             AUTOUR D&apos;UN CLICHÉ
