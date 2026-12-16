@@ -9,25 +9,32 @@ const navItemStyle =
   "cursor-pointer whitespace-nowrap flex items-center px-2 py-3 text-[#ADA79B] hover:text-paper transition-colors";
 
 /**
- * Le « o » de « Studio » dessiné comme un appareil photo : l'objectif fait
- * le « o ». Même couleur que le texte (currentColor), taille liée à la police.
+ * Le « o » de « Studio », avec un appareil photo dessiné derrière :
+ * la lettre reste visible et fait office d'objectif. Même couleur que le
+ * texte (currentColor), taille liée à la police.
  */
 function CameraO() {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinejoin="round"
-      style={{ display: "inline-block", width: "1.2em", height: "1em", verticalAlign: "-0.12em", marginLeft: "0.1em" }}
+    <span
+      className="relative inline-block"
+      style={{ marginLeft: "0.34em", marginRight: "0.2em", lineHeight: 1 }}
     >
-      <path d="M8 5.5 9.6 2.8h4.8L16 5.5" />
-      <rect x="1.6" y="5.5" width="20.8" height="12.9" rx="2.6" />
-      <circle cx="12" cy="12" r="3.9" />
-      <circle cx="18.6" cy="8.6" r="0.9" fill="currentColor" stroke="none" />
-    </svg>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinejoin="round"
+        className="pointer-events-none absolute"
+        style={{ width: "1.2em", height: "1em", left: "calc(0.31em - 0.6em)", top: "0em", opacity: 0.6 }}
+      >
+        <path d="M8 5.5 9.6 2.8h4.8L16 5.5" />
+        <rect x="1.6" y="5.5" width="20.8" height="12.9" rx="2.6" />
+        <circle cx="18.6" cy="8.6" r="0.9" fill="currentColor" stroke="none" />
+      </svg>
+      <span className="relative">o</span>
+    </span>
   );
 }
 
