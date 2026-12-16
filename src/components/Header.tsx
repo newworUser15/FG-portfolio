@@ -9,29 +9,43 @@ const navItemStyle =
   "cursor-pointer whitespace-nowrap flex items-center px-2 py-3 text-[#ADA79B] hover:text-paper transition-colors";
 
 /**
- * Le « o » de « Studio », avec un appareil photo dessiné derrière :
- * la lettre reste visible et fait office d'objectif. Même couleur que le
- * texte (currentColor), taille liée à la police.
+ * Le « o » de « Studio » posé dans l'objectif d'un appareil photo plein,
+ * légèrement incliné, dessiné derrière la lettre. Couleur : rouille du site.
+ *
+ * Repères (unités du viewBox 32×26, 1 unité = 0.0577em) : l'objectif est
+ * centré en (10, 15), aligné sur le centre du « o » (~0.31em, ~0.6em).
  */
+const CAM_UNIT = 0.0577; // em par unité
 function CameraO() {
+  const lensX = 10 * CAM_UNIT, lensY = 15 * CAM_UNIT;
   return (
     <span
       className="relative inline-block"
-      style={{ marginLeft: "0.34em", marginRight: "0.2em", lineHeight: 1 }}
+      style={{ marginLeft: "0.16em", marginRight: "0.75em", lineHeight: 1 }}
     >
       <svg
         aria-hidden="true"
-        viewBox="0 0 24 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.5}
-        strokeLinejoin="round"
+        viewBox="0 0 32 26"
         className="pointer-events-none absolute"
-        style={{ width: "1.2em", height: "1em", left: "calc(0.31em - 0.6em)", top: "0em", opacity: 0.6 }}
+        style={{
+          width: `${32 * CAM_UNIT}em`,
+          height: `${26 * CAM_UNIT}em`,
+          left: `${0.31 - lensX}em`,
+          top: `${0.6 - lensY}em`,
+          transform: "rotate(-12deg)",
+          transformOrigin: `${lensX}em ${lensY}em`,
+          color: "#B05E3B",
+        }}
       >
-        <path d="M8 5.5 9.6 2.8h4.8L16 5.5" />
-        <rect x="1.6" y="5.5" width="20.8" height="12.9" rx="2.6" />
-        <circle cx="18.6" cy="8.6" r="0.9" fill="currentColor" stroke="none" />
+        {/* bosse du viseur */}
+        <path d="M8.5 7 10.6 3.2h6.8L19.5 7Z" fill="currentColor" />
+        {/* boîtier */}
+        <rect x="1.5" y="6" width="29" height="18" rx="3.2" fill="currentColor" />
+        {/* objectif : disque sombre derrière le « o » */}
+        <circle cx="10" cy="15" r="6.6" fill="#0F0E0C" />
+        <circle cx="10" cy="15" r="6.6" fill="none" stroke="#F2EEE6" strokeOpacity="0.35" strokeWidth="0.8" />
+        {/* flash */}
+        <rect x="23" y="9" width="4.2" height="2.6" rx="0.8" fill="#0F0E0C" fillOpacity="0.55" />
       </svg>
       <span className="relative">o</span>
     </span>
