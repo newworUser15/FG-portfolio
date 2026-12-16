@@ -18,6 +18,9 @@ export const metadata: Metadata = {
     title: "Florian Gitton",
   },
   icons: {
+    // Onglet du navigateur : appareil photo du logo (src/app/icon.svg, net sur
+    // les écrans haute définition) + src/app/favicon.ico pour les anciens navigateurs.
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
     apple: "/apple-touch-180.png",
   },
 };

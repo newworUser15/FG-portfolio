@@ -51,3 +51,6 @@ next-env.d.ts
 
 # ancienne base SQLite locale
 /data/
+
+# aperçus envoyés par Claude (pas du code)
+/Claude outputs/
